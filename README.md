@@ -3,6 +3,7 @@
 # NexaTech Retail OS
 ### Enterprise Retail Shop ERP & Dynamic E-Commerce Platform
 
+[![PHP 8 CI](https://github.com/MUSAFFA24103069/nexatech-retail-os/actions/workflows/php-lint.yml/badge.svg)]([https://github.com/MUSAFFA24103069/nexatech-retail-os/actions/workflows/php-lint.yml](https://github.com/MUSAFFA24103069/nexatech-retail-os/actions/workflows/php-lint.yml))
 [![PHP Version](https://img.shields.io/badge/PHP-8.0%2B-777BB4?style=for-the-badge&logo=php&logoColor=white)](https://www.php.net/)
 [![MySQL](https://img.shields.io/badge/MySQL-8.0%2B%20%7C%20MariaDB-4479A1?style=for-the-badge&logo=mysql&logoColor=white)](https://www.mysql.com/)
 [![Security](https://img.shields.io/badge/Security-PDO%20%7C%20CSRF%20%7C%20XSS-2ea44f?style=for-the-badge)](https://owasp.org/)
@@ -46,6 +47,9 @@ graph TD
         E --> G[Sandboxed Uploads & Audit Logs]
     end
 ```
+
+
+> **Deep Dive:** Explore the full [38-Table Database Schema & ERD](docs/DATABASE-ERD.md), [Security Policy](SECURITY.md), and [Security Audit Notes](docs/AUDIT-NOTES.md).
 
 ---
 
