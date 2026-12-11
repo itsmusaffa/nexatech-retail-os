@@ -39,7 +39,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             redirect('/admin/suppliers.php');
         }
     } catch (Throwable $exception) {
-        $error = $exception instanceof RuntimeException ? $exception->getMessage() : 'Supplier details could not be saved.';
+        $error = ($exception instanceof RuntimeException && !($exception instanceof PDOException)) ? $exception->getMessage() : 'Supplier details could not be saved.';
     }
 }
 $editId = max(0, (int)($_GET['edit'] ?? 0));

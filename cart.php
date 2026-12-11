@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/includes/bootstrap.php';
 $page_title = 'Your bag';
+$branchId = (int)current_branch()['id'];
 if (!isset($_SESSION['cart']) || !is_array($_SESSION['cart'])) { $_SESSION['cart'] = []; }
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
@@ -9,8 +10,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($action === 'add') {
         $productId = max(0, (int)($_POST['product_id'] ?? 0));
         $qty = max(1, min(99, (int)($_POST['quantity'] ?? 1)));
-        $stmt = db()->prepare("SELECT id, name, stock_qty FROM products WHERE id = ? AND status = 'active' LIMIT 1");
-        $stmt->execute([$productId]);
+        $stmt = db()->prepare("SELECT p.id,p.name,COALESCE(bi.stock_qty,0) AS stock_qty FROM products p LEFT JOIN branch_inventory bi ON bi.product_id=p.id AND bi.branch_id=? WHERE p.id=? AND p.status='active' LIMIT 1");
+        $stmt->execute([$branchId,$productId]);
         $product = $stmt->fetch();
         if (!$product || (int)$product['stock_qty'] <= 0) {
             flash_add('error', 'That piece is currently unavailable.');
@@ -26,8 +27,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $productId = (int)$id;
                 $qty = (int)$value;
                 if ($productId < 1 || $qty < 1) { unset($_SESSION['cart'][$productId]); continue; }
-                $stmt = db()->prepare("SELECT stock_qty FROM products WHERE id = ? AND status = 'active' LIMIT 1");
-                $stmt->execute([$productId]);
+                $stmt = db()->prepare("SELECT COALESCE(bi.stock_qty,0) FROM products p LEFT JOIN branch_inventory bi ON bi.product_id=p.id AND bi.branch_id=? WHERE p.id=? AND p.status='active' LIMIT 1");
+                $stmt->execute([$branchId,$productId]);
                 $stock = $stmt->fetchColumn();
                 if ($stock === false || (int)$stock <= 0) { unset($_SESSION['cart'][$productId]); }
                 else { $_SESSION['cart'][$productId] = min(99, (int)$stock, $qty); }
@@ -47,17 +48,18 @@ if ($cart !== []) {
     $ids = array_values(array_filter(array_map('intval', array_keys($cart)), static fn($id) => $id > 0));
     if ($ids !== []) {
         $marks = implode(',', array_fill(0, count($ids), '?'));
-        $stmt = db()->prepare("SELECT p.*, b.name AS brand_name, c.name AS category_name FROM products p LEFT JOIN brands b ON b.id=p.brand_id LEFT JOIN categories c ON c.id=p.category_id WHERE p.id IN ($marks) AND p.status='active'");
-        $stmt->execute($ids);
+        $stmt = db()->prepare("SELECT p.*,bi.stock_qty AS branch_stock_qty,b.name AS brand_name,c.name AS category_name FROM products p LEFT JOIN branch_inventory bi ON bi.product_id=p.id AND bi.branch_id=? LEFT JOIN brands b ON b.id=p.brand_id LEFT JOIN categories c ON c.id=p.category_id WHERE p.id IN ($marks) AND p.status='active'");
+        $stmt->execute(array_merge([$branchId],$ids));
         $products = $stmt->fetchAll();
     }
 }
 foreach ($products as &$product) {
     $id = (int)$product['id'];
-    $qty = min((int)$product['stock_qty'], (int)($cart[$id] ?? 0));
+    $qty = min((int)$product['branch_stock_qty'], (int)($cart[$id] ?? 0));
     if ($qty <= 0) { unset($_SESSION['cart'][$id]); continue; }
     $_SESSION['cart'][$id] = $qty;
     $product['cart_qty'] = $qty;
+    $product['stock_qty'] = $product['branch_stock_qty'];
     $unitPrice = !empty($product['sale_price']) && (float)$product['sale_price'] < (float)$product['price'] ? (float)$product['sale_price'] : (float)$product['price'];
     $product['line_total'] = $unitPrice * $qty;
     $subtotal += $product['line_total'];

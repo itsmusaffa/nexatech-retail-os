@@ -4,16 +4,19 @@ require_once __DIR__ . '/includes/bootstrap.php';
 $page_title = 'Secure checkout';
 $cart = $_SESSION['cart'] ?? [];
 if (!is_array($cart) || $cart === []) { redirect('/cart.php'); }
+$branch = current_branch();
+$branchId = (int)$branch['id'];
 $ids = array_values(array_filter(array_map('intval', array_keys($cart)), static fn($id) => $id > 0));
+if ($ids === []) { $_SESSION['cart'] = []; redirect('/cart.php'); }
 $marks = implode(',', array_fill(0, count($ids), '?'));
-$stmt = db()->prepare("SELECT p.*, b.name AS brand_name FROM products p LEFT JOIN brands b ON b.id=p.brand_id WHERE p.id IN ($marks) AND p.status='active'");
-$stmt->execute($ids);
+$stmt = db()->prepare("SELECT p.*,COALESCE(bi.stock_qty,0) AS branch_stock_qty,b.name AS brand_name FROM products p LEFT JOIN branch_inventory bi ON bi.product_id=p.id AND bi.branch_id=? LEFT JOIN brands b ON b.id=p.brand_id WHERE p.id IN ($marks) AND p.status='active'");
+$stmt->execute(array_merge([$branchId],$ids));
 $products = $stmt->fetchAll();
 if ($products === []) { $_SESSION['cart'] = []; redirect('/cart.php'); }
 $cartItems = [];
 $subtotal = 0.0;
 foreach ($products as $product) {
-    $qty = min((int)$product['stock_qty'], (int)($cart[(int)$product['id']] ?? 0));
+    $qty = min((int)$product['branch_stock_qty'], (int)($cart[(int)$product['id']] ?? 0));
     if ($qty < 1) { continue; }
     $unitPrice = !empty($product['sale_price']) && (float)$product['sale_price'] < (float)$product['price'] ? (float)$product['sale_price'] : (float)$product['price'];
     $lineTotal = round($unitPrice * $qty, 2);
@@ -50,18 +53,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $customerId = (int)$pdo->lastInsertId();
             $placedAt = date('Y-m-d H:i:s');
             $temporaryNumber = 'TMP-' . bin2hex(random_bytes(12));
-            $orderStmt = $pdo->prepare("INSERT INTO web_orders (order_number, customer_id, placed_at, status, payment_method, payment_status, subtotal, discount_amount, tax_amount, total, shipping_address, customer_note) VALUES (?, ?, ?, 'pending', ?, 'unpaid', ?, 0, ?, ?, ?, ?)");
-            $orderStmt->execute([$temporaryNumber, $customerId, $placedAt, $form['payment_method'], $subtotal, $tax, $total, $form['address'], $form['note'] !== '' ? $form['note'] : null]);
+            $orderStmt = $pdo->prepare("INSERT INTO web_orders (order_number,customer_id,branch_id,placed_at,status,payment_method,payment_status,subtotal,discount_amount,tax_amount,total,shipping_address,customer_note) VALUES (?,?,?,?,'pending',?,'unpaid',?,0,?,?,?,?)");
+            $orderStmt->execute([$temporaryNumber,$customerId,$branchId,$placedAt,$form['payment_method'],$subtotal,$tax,$total,$form['address'],$form['note'] !== '' ? $form['note'] : null]);
             $orderId = (int)$pdo->lastInsertId();
             $generatedNumber = 'WEB-' . date('Y') . '-' . str_pad((string)$orderId, 6, '0', STR_PAD_LEFT);
             $pdo->prepare('UPDATE web_orders SET order_number = ? WHERE id = ?')->execute([$generatedNumber, $orderId]);
-            $productLock = $pdo->prepare("SELECT id, name, price, sale_price, cost_price, stock_qty FROM products WHERE id = ? AND status='active' FOR UPDATE");
+            $productLock = $pdo->prepare("SELECT p.id,p.name,p.price,p.sale_price,p.cost_price,COALESCE(bi.stock_qty,0) AS branch_stock_qty FROM products p LEFT JOIN branch_inventory bi ON bi.product_id=p.id AND bi.branch_id=? WHERE p.id=? AND p.status='active' FOR UPDATE");
             $itemInsert = $pdo->prepare('INSERT INTO web_order_items (web_order_id, product_id, quantity, unit_price, unit_cost, item_discount, line_total) VALUES (?, ?, ?, ?, ?, 0, ?)');
             foreach ($cartItems as $item) {
                 $p = $item['product'];
-                $productLock->execute([(int)$p['id']]);
+                $productLock->execute([$branchId,(int)$p['id']]);
                 $lockedProduct = $productLock->fetch();
-                if (!$lockedProduct || (int)$lockedProduct['stock_qty'] < (int)$item['quantity']) {
+                if (!$lockedProduct || (int)$lockedProduct['branch_stock_qty'] < (int)$item['quantity']) {
                     throw new RuntimeException('One of the pieces in your bag has just sold through. Please review your bag.');
                 }
                 $currentPrice = !empty($lockedProduct['sale_price']) && (float)$lockedProduct['sale_price'] < (float)$lockedProduct['price'] ? (float)$lockedProduct['sale_price'] : (float)$lockedProduct['price'];
@@ -77,7 +80,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             redirect('/checkout.php?order=' . rawurlencode($generatedNumber));
         } catch (Throwable $exception) {
             if ($pdo->inTransaction()) { $pdo->rollBack(); }
-            $error = $exception instanceof RuntimeException ? $exception->getMessage() : 'We could not place the order right now. Please try again.';
+            $error = ($exception instanceof RuntimeException && !($exception instanceof PDOException)) ? $exception->getMessage() : 'We could not place the order right now. Please try again.';
         }
     }
 }

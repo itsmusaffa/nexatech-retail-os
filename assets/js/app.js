@@ -190,6 +190,9 @@
   window.addEventListener('scroll', syncHeader, { passive: true });
   syncHeader();
 
+  // Branch switching is a safe GET so the active branch is validated server-side.
+  document.querySelectorAll('[data-branch-switch]').forEach((select) => select.addEventListener('change', () => select.form?.requestSubmit()));
+
   // Accessible dismiss buttons and destructive-action confirmations.
   document.querySelectorAll('.flash-close').forEach((button) => button.addEventListener('click', () => button.closest('.flash')?.remove()));
   document.querySelectorAll('form[data-confirm]').forEach((form) => form.addEventListener('submit', (event) => {

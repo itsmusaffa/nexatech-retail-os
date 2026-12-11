@@ -2,8 +2,9 @@
 declare(strict_types=1);
 require_once __DIR__ . '/includes/bootstrap.php';
 $slug = trim((string)($_GET['slug'] ?? ''));
-$stmt = db()->prepare("SELECT p.*, b.name AS brand_name, c.name AS category_name, c.slug AS category_slug FROM products p LEFT JOIN brands b ON b.id=p.brand_id LEFT JOIN categories c ON c.id=p.category_id WHERE p.slug = ? AND p.status = 'active' LIMIT 1");
-$stmt->execute([$slug]);
+$branchId = (int)current_branch()['id'];
+$stmt = db()->prepare("SELECT p.*,bi.stock_qty AS branch_stock_qty,b.name AS brand_name,c.name AS category_name,c.slug AS category_slug FROM products p LEFT JOIN branch_inventory bi ON bi.product_id=p.id AND bi.branch_id=? LEFT JOIN brands b ON b.id=p.brand_id LEFT JOIN categories c ON c.id=p.category_id WHERE p.slug=? AND p.status='active' LIMIT 1");
+$stmt->execute([$branchId,$slug]);
 $product = $stmt->fetch();
 if (!$product) {
     http_response_code(404);
@@ -15,9 +16,10 @@ if (!$product) {
 }
 $page_title = (string)$product['name'];
 $meta_description = (string)($product['short_description'] ?? '');
+$product['stock_qty'] = (int)($product['branch_stock_qty'] ?? 0);
 $stock = stock_state($product);
-$relatedStmt = db()->prepare("SELECT p.*, b.name AS brand_name, c.name AS category_name FROM products p LEFT JOIN brands b ON b.id=p.brand_id LEFT JOIN categories c ON c.id=p.category_id WHERE p.status='active' AND p.category_id = ? AND p.id <> ? ORDER BY p.is_featured DESC, p.id DESC LIMIT 4");
-$relatedStmt->execute([(int)$product['category_id'], (int)$product['id']]);
+$relatedStmt = db()->prepare("SELECT p.*,bi.stock_qty AS branch_stock_qty,b.name AS brand_name,c.name AS category_name FROM products p JOIN branch_inventory bi ON bi.product_id=p.id AND bi.branch_id=? LEFT JOIN brands b ON b.id=p.brand_id LEFT JOIN categories c ON c.id=p.category_id WHERE p.status='active' AND p.category_id=? AND p.id<>? ORDER BY p.is_featured DESC,p.id DESC LIMIT 4");
+$relatedStmt->execute([$branchId,(int)$product['category_id'],(int)$product['id']]);
 $related = $relatedStmt->fetchAll();
 $productPromises = sections('product_promises');
 require __DIR__ . '/includes/store_header.php';

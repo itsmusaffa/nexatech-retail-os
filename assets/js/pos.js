@@ -5,6 +5,10 @@
   const form = root.querySelector('[data-pos-form]');
   const queryInput = root.querySelector('[data-pos-search]');
   const results = root.querySelector('[data-pos-results]');
+  const scanFeedback = root.querySelector('[data-pos-scan-feedback]');
+  const customerNameInput = root.querySelector('[data-pos-customer-name]');
+  const customerPhoneInput = root.querySelector('[data-pos-customer-phone]');
+  const tradeAllowanceInput = root.querySelector('[data-trade-in-allowance]');
   const quick = root.querySelector('[data-pos-quick]');
   const cartContainer = root.querySelector('[data-pos-cart]');
   const empty = root.querySelector('[data-pos-empty]');
@@ -17,8 +21,31 @@
   const searchEndpoint = root.dataset.searchUrl || '/api/search.php';
   const cart = new Map();
   let queryTimer = 0;
+  let lookupSequence = 0;
   let latestTotal = 0;
   const formatMoney = (amount) => `${currency}${Number(amount || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const scanFeedbackMessage = (success, text) => {
+    if (scanFeedback) {
+      scanFeedback.textContent = text;
+      scanFeedback.classList.toggle('is-success', success);
+      scanFeedback.classList.toggle('is-error', !success);
+    }
+    try {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+      const context = new AudioContextClass();
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+      oscillator.type = 'sine';
+      oscillator.frequency.value = success ? 880 : 220;
+      gain.gain.setValueAtTime(0.0001, context.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.12, context.currentTime + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + (success ? 0.12 : 0.22));
+      oscillator.connect(gain); gain.connect(context.destination);
+      oscillator.start(); oscillator.stop(context.currentTime + (success ? 0.13 : 0.23));
+      oscillator.onended = () => context.close();
+    } catch (_) { /* Scanner feedback remains visual if browser audio is unavailable. */ }
+  };
   const safeImage = (value) => {
     const source = String(value || '');
     if (/^https:\/\//i.test(source)) return source;
@@ -91,8 +118,15 @@
     if (!id || Number(product.stock_qty) < 1) return;
     const current = cart.get(id);
     if (current) {
-      if (current.quantity < Number(current.stock_qty)) current.quantity += 1;
-      if (serial && Number(current.track_serial) === 1) current.serialText = [current.serialText, serial].filter(Boolean).join(', ');
+      if (serial && Number(current.track_serial) === 1) {
+        const existingSerials = splitSerials(current.serialText);
+        if (!existingSerials.includes(serial)) {
+          if (existingSerials.length >= current.quantity && current.quantity < Number(current.stock_qty)) current.quantity += 1;
+          current.serialText = [...existingSerials, serial].join(', ');
+        }
+      } else if (current.quantity < Number(current.stock_qty)) {
+        current.quantity += 1;
+      }
     } else {
       cart.set(id, { ...product, id, quantity: 1, discount: 0, serialText: serial || '' });
     }
@@ -108,13 +142,15 @@
       const image = document.createElement('img'); image.src = safeImage(product.image_url); image.alt = ''; image.loading = 'lazy';
       const copy = document.createElement('span'); copy.className = 'pos-result-copy';
       const title = document.createElement('strong'); title.textContent = product.name || '';
-      const meta = document.createElement('small'); meta.textContent = `${product.sku || ''} · ${Number(product.stock_qty || 0)} available${Number(product.track_serial) ? ' · serial tracked' : ''}`;
+      const meta = document.createElement('small'); meta.textContent = `${product.sku || ''}${product.barcode ? ` · ${product.barcode}` : ''} · ${Number(product.stock_qty || 0)} available${Number(product.track_serial) ? ' · serial tracked' : ''}`;
       copy.append(title, meta);
       const action = document.createElement('span'); action.className = 'pos-result-action';
       const price = document.createElement('strong'); price.textContent = formatMoney(unitPrice(product));
       const add = document.createElement('button'); add.type = 'button'; add.textContent = '+'; add.setAttribute('aria-label', `Add ${product.name || 'product'} to sale`);
       add.addEventListener('click', () => {
-        const exactSerial = Number(product.track_serial) === 1 && Array.isArray(product.serials) && product.serials.includes(query) ? query : '';
+        const exactSerial = Number(product.track_serial) === 1
+          ? String(product.matched_serial || (Array.isArray(product.serials) ? product.serials.find((serial) => String(serial).toUpperCase() === String(query).toUpperCase()) : '') || '')
+          : '';
         addProduct(product, exactSerial);
       });
       action.append(price, add);
@@ -123,21 +159,58 @@
     });
   };
 
+  const lookupProducts = async (query, scannerMode = false) => {
+    const sequence = ++lookupSequence;
+    const endpoint = new URL(searchEndpoint, window.location.origin);
+    endpoint.searchParams.set('q', query);
+    endpoint.searchParams.set('pos', '1');
+    try {
+      const response = await fetch(endpoint, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+      if (!response.ok) throw new Error('Lookup failed');
+      const data = await response.json();
+      if (sequence !== lookupSequence) return;
+      const items = Array.isArray(data.items) ? data.items : [];
+      if (scannerMode) {
+        const scanned = query.trim().toUpperCase();
+        const exactMatches = items.filter((product) => String(product.sku || '').toUpperCase() === scanned
+          || String(product.barcode || '').toUpperCase() === scanned
+          || String(product.matched_serial || '').toUpperCase() === scanned
+          || (Array.isArray(product.serials) && product.serials.some((serial) => String(serial).toUpperCase() === scanned)));
+        if (exactMatches.length === 1) {
+          const product = exactMatches[0];
+          const serial = String(product.matched_serial || (product.serials || []).find((value) => String(value).toUpperCase() === scanned) || '');
+          addProduct(product, serial);
+          showMessage(`${product.name || 'Product'} added to the counter.`);
+          scanFeedbackMessage(true, `✓ ${product.name || 'Product'} added${serial ? ' · IMEI matched' : ''}`);
+          if (queryInput) { queryInput.value = ''; queryInput.focus(); }
+        } else {
+          renderResults(items, query);
+          scanFeedbackMessage(false, exactMatches.length > 1 ? 'More than one exact match. Choose the correct item below.' : 'No exact barcode, SKU, or available IMEI match.');
+        }
+        return;
+      }
+      renderResults(items, query);
+    } catch (_) {
+      if (sequence === lookupSequence) {
+        showMessage('Live lookup is temporarily unavailable.');
+        if (scannerMode) scanFeedbackMessage(false, 'Scan lookup failed. Check the connection and retry.');
+      }
+    }
+  };
+
   queryInput?.addEventListener('input', () => {
     window.clearTimeout(queryTimer);
     const query = queryInput.value.trim();
-    if (!query) { showMessage('Search the live product and serial ledger.'); return; }
-    queryTimer = window.setTimeout(async () => {
-      const endpoint = new URL(searchEndpoint, window.location.origin);
-      endpoint.searchParams.set('q', query);
-      endpoint.searchParams.set('pos', '1');
-      try {
-        const response = await fetch(endpoint, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
-        if (!response.ok) throw new Error('Lookup failed');
-        const data = await response.json();
-        renderResults(Array.isArray(data.items) ? data.items : [], query);
-      } catch (_) { showMessage('Live lookup is temporarily unavailable.'); }
-    }, 200);
+    if (!query) { showMessage('Search or scan the product code and press Enter.'); return; }
+    queryTimer = window.setTimeout(() => lookupProducts(query, false), 200);
+  });
+  queryInput?.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter') return;
+    const query = queryInput.value.trim();
+    if (!query) return;
+    event.preventDefault();
+    window.clearTimeout(queryTimer);
+    lookupProducts(query, true);
   });
 
   quick?.querySelectorAll('[data-quick-product]').forEach((button) => button.addEventListener('click', () => {
@@ -171,7 +244,6 @@
     renderCart();
   });
   root.querySelector('[data-pos-clear]')?.addEventListener('click', () => { cart.clear(); renderCart(); });
-  cartDiscount?.addEventListener('input', recalculate);
 
   const paymentRows = () => [...(paymentList?.querySelectorAll('[data-payment-row]') || [])];
   const updatePaymentNames = () => paymentRows().forEach((row, index) => {
@@ -190,6 +262,7 @@
     if (amount) amount.value = '0.00';
     paymentList.append(fragment);
     updatePaymentNames();
+    recalculate();
   };
   root.querySelector('[data-add-payment]')?.addEventListener('click', addPayment);
   paymentList?.addEventListener('click', (event) => {
@@ -197,22 +270,32 @@
     if (!button || paymentRows().length <= 1) return;
     button.closest('[data-payment-row]')?.remove();
     updatePaymentNames();
+    recalculate();
   });
-  paymentList?.addEventListener('input', (event) => { if (event.target.matches('[data-payment-amount]')) { event.target.dataset.touched = '1'; } });
+  paymentList?.addEventListener('input', (event) => {
+    if (event.target.matches('[data-payment-amount]')) { event.target.dataset.touched = '1'; recalculate(); }
+  });
+  cartDiscount?.addEventListener('input', recalculate);
+  tradeAllowanceInput?.addEventListener('input', recalculate);
 
-  const recalculate = () => {
+  function recalculate() {
     let subtotal = 0; let itemDiscounts = 0;
     cart.forEach((item) => { subtotal += unitPrice(item) * Number(item.quantity); itemDiscounts += Number(item.discount || 0); });
     const totalDiscount = Math.min(subtotal, itemDiscounts + Math.max(0, Number(cartDiscount?.value || 0)));
     const taxable = Math.max(0, subtotal - totalDiscount);
     const tax = Math.round(taxable * vatRate) / 100;
-    latestTotal = Math.round((taxable + tax) * 100) / 100;
+    const preTradeTotal = Math.round((taxable + tax) * 100) / 100;
+    const tradeAllowance = Math.max(0, Number(tradeAllowanceInput?.value || 0));
+    if (tradeAllowanceInput) tradeAllowanceInput.max = preTradeTotal.toFixed(2);
+    latestTotal = Math.max(0, Math.round((preTradeTotal - tradeAllowance) * 100) / 100);
     const target = (selector, value) => { const node = root.querySelector(selector); if (node) node.textContent = formatMoney(value); };
     target('[data-pos-subtotal]', subtotal);
     target('[data-pos-discount]', totalDiscount);
     target('[data-pos-tax]', tax);
     target('[data-pos-total]', latestTotal);
     target('[data-pos-submit-total]', latestTotal);
+    const tradeTarget = root.querySelector('[data-pos-trade-allowance]');
+    if (tradeTarget) tradeTarget.textContent = `− ${formatMoney(tradeAllowance)}`;
     cart.forEach((item) => {
       const line = cartContainer?.querySelector(`[data-line-id="${Number(item.id)}"]`);
       const total = line?.querySelector('[data-line-total]');
@@ -222,9 +305,15 @@
     if (rows.length === 1) {
       const amount = rows[0].querySelector('[data-payment-amount]');
       if (amount && !amount.dataset.touched) amount.value = latestTotal.toFixed(2);
-      else if (amount && Number(amount.value || 0) === 0 && latestTotal > 0) amount.value = latestTotal.toFixed(2);
     }
-  };
+    const paid = rows.reduce((sum, row) => sum + Number(row.querySelector('[data-payment-amount]')?.value || 0), 0);
+    const balance = Math.max(0, Math.round((latestTotal - paid) * 100) / 100);
+    target('[data-pos-paid]', paid);
+    target('[data-pos-balance]', balance);
+    root.querySelector('[data-pos-balance-row]')?.classList.toggle('is-due', balance > 0.009);
+    if (customerNameInput) customerNameInput.required = balance > 0.009;
+    if (customerPhoneInput) customerPhoneInput.required = balance > 0.009;
+  }
 
   form?.addEventListener('submit', (event) => {
     updatePayload();
@@ -244,7 +333,13 @@
     }
     const totalCents = Math.round(latestTotal * 100);
     const paidCents = paymentRows().reduce((sum, row) => sum + Math.round(Number(row.querySelector('[data-payment-amount]')?.value || 0) * 100), 0);
-    if (paidCents !== totalCents) { event.preventDefault(); showMessage(`Payment lines total ${formatMoney(paidCents / 100)}; the sale total is ${formatMoney(latestTotal)}.`); return; }
+    if (paidCents > totalCents) { event.preventDefault(); showMessage(`Payment lines exceed the amount due by ${formatMoney((paidCents - totalCents) / 100)}.`); return; }
+    if (paidCents < totalCents && (!customerNameInput?.value.trim() || !customerPhoneInput?.value.trim())) {
+      event.preventDefault();
+      showMessage('A customer name and phone are required for an outstanding balance.');
+      if (!customerNameInput?.value.trim()) customerNameInput?.focus(); else customerPhoneInput?.focus();
+      return;
+    }
   });
 
   // Restore the cart after a server-side validation error without trusting values for checkout.
@@ -275,6 +370,8 @@
     }
   } catch (_) { /* A malformed restored cart is ignored; server-side validation remains authoritative. */ }
   updatePaymentNames();
+  const restoredInitialAmount = paymentRows()[0]?.querySelector('[data-payment-amount]');
+  if (restoredInitialAmount && restoredInitialAmount.value !== '') restoredInitialAmount.dataset.touched = '1';
   renderCart();
   if (paymentRows().length === 1) {
     const amount = paymentRows()[0].querySelector('[data-payment-amount]');

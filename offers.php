@@ -5,7 +5,8 @@ $offersIntro = sections('offers_intro')[0] ?? [];
 $page_title = (string)($offersIntro['title'] ?? 'Current offers');
 $meta_description = (string)($offersIntro['body'] ?? setting('store_tagline', ''));
 $promotions = sections('promotions');
-$onSale = db_all("SELECT p.*, b.name AS brand_name, c.name AS category_name FROM products p LEFT JOIN brands b ON b.id=p.brand_id LEFT JOIN categories c ON c.id=p.category_id WHERE p.status='active' AND p.sale_price IS NOT NULL AND p.sale_price < p.price ORDER BY p.is_featured DESC, p.name ASC");
+$branchId = (int)current_branch()['id'];
+$onSale = db_all("SELECT p.*,bi.stock_qty AS branch_stock_qty,b.name AS brand_name,c.name AS category_name FROM products p JOIN branch_inventory bi ON bi.product_id=p.id AND bi.branch_id=? LEFT JOIN brands b ON b.id=p.brand_id LEFT JOIN categories c ON c.id=p.category_id WHERE p.status='active' AND p.sale_price IS NOT NULL AND p.sale_price < p.price ORDER BY p.is_featured DESC, p.name ASC",[$branchId]);
 require __DIR__ . '/includes/store_header.php';
 ?>
 <section class="page-hero page-hero-quiet wrap"><span class="eyebrow"><?= e($offersIntro['eyebrow'] ?? '') ?></span><h1><?= nl2br(e($offersIntro['title'] ?? '')) ?></h1><p><?= e($offersIntro['body'] ?? setting('announcement_text', '')) ?></p></section>

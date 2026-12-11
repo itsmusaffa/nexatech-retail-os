@@ -1,22 +1,26 @@
-﻿-- NexaTech Retail OS | MySQL 8+ / MariaDB 10.6+
--- Import this file into a development database. Change the demo administrator password after first sign-in.
-SET FOREIGN_KEY_CHECKS = 0;
-
-SET NAMES utf8mb4;
-
+-- NexaTech Retail OS | MySQL 8+ / MariaDB 10.6+
+-- Import this file into an already-created, empty database (select the database first).
+-- This keeps the schema portable to shared hosts that do not grant CREATE DATABASE or USE privileges.
+-- Every table explicitly uses utf8mb4 so the host database default cannot break Bengali text or currency symbols.
+-- InnoDB transactions are retained; relationships are enforced by application logic for shared-host compatibility.
+-- JSON-like payloads use LONGTEXT to work across MySQL/MariaDB shared-host configurations.
+-- Change the demo administrator password before exposing the application publicly.
+SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS admins (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   full_name VARCHAR(160) NOT NULL,
   email VARCHAR(190) NOT NULL UNIQUE,
   password_hash VARCHAR(255) NOT NULL,
-  role VARCHAR(40) NOT NULL DEFAULT 'admin',
+  role VARCHAR(20) NOT NULL DEFAULT 'admin',
+  branch_id BIGINT UNSIGNED NULL,
   is_active TINYINT(1) NOT NULL DEFAULT 1,
   failed_attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
   locked_until DATETIME NULL,
   last_login DATETIME NULL,
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=MyISAM;
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_admins_branch_role (branch_id, role, is_active)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS login_attempts (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -26,7 +30,7 @@ CREATE TABLE IF NOT EXISTS login_attempts (
   attempted_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   KEY idx_login_ip_time (ip_address, success, attempted_at),
   KEY idx_login_email_time (email_hash, success, attempted_at)
-) ENGINE=MyISAM;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS audit_logs (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -39,15 +43,16 @@ CREATE TABLE IF NOT EXISTS audit_logs (
   user_agent VARCHAR(255) NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   KEY idx_audit_created (created_at),
-  KEY idx_audit_entity (entity_type, entity_id)
-) ENGINE=MyISAM;
+  KEY idx_audit_entity (entity_type, entity_id),
+  KEY idx_audit_admin (admin_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS site_settings (
   setting_key VARCHAR(100) NOT NULL PRIMARY KEY,
   setting_value LONGTEXT NULL,
   setting_group VARCHAR(60) NOT NULL DEFAULT 'general',
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=MyISAM;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS site_sections (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -64,7 +69,7 @@ CREATE TABLE IF NOT EXISTS site_sections (
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   KEY idx_sections_key_active (section_key, is_active, sort_order)
-) ENGINE=MyISAM;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS contact_messages (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -76,8 +81,9 @@ CREATE TABLE IF NOT EXISTS contact_messages (
   ip_address VARCHAR(45) NOT NULL,
   status VARCHAR(24) NOT NULL DEFAULT 'new',
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  KEY idx_contact_created (created_at, status)
-) ENGINE=MyISAM;
+  KEY idx_contact_created (created_at, status),
+  KEY idx_contact_ip_time (ip_address, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS categories (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -87,7 +93,7 @@ CREATE TABLE IF NOT EXISTS categories (
   image_url VARCHAR(500) NULL,
   is_active TINYINT(1) NOT NULL DEFAULT 1,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=MyISAM;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS brands (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -95,7 +101,7 @@ CREATE TABLE IF NOT EXISTS brands (
   slug VARCHAR(180) NOT NULL UNIQUE,
   is_active TINYINT(1) NOT NULL DEFAULT 1,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=MyISAM;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS suppliers (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -107,7 +113,7 @@ CREATE TABLE IF NOT EXISTS suppliers (
   notes TEXT NULL,
   is_active TINYINT(1) NOT NULL DEFAULT 1,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=MyISAM;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS customers (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -119,7 +125,7 @@ CREATE TABLE IF NOT EXISTS customers (
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY uq_customer_phone (phone),
   KEY idx_customer_name (name)
-) ENGINE=MyISAM;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS products (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -128,6 +134,7 @@ CREATE TABLE IF NOT EXISTS products (
   name VARCHAR(220) NOT NULL,
   slug VARCHAR(240) NOT NULL UNIQUE,
   sku VARCHAR(100) NOT NULL UNIQUE,
+  barcode VARCHAR(120) NULL,
   short_description VARCHAR(300) NULL,
   description TEXT NULL,
   image_url VARCHAR(500) NULL,
@@ -142,16 +149,18 @@ CREATE TABLE IF NOT EXISTS products (
   status VARCHAR(20) NOT NULL DEFAULT 'active',
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_products_barcode (barcode),
   KEY idx_products_category (category_id),
   KEY idx_products_brand (brand_id),
   KEY idx_products_status_stock (status, stock_qty),
   FULLTEXT KEY ft_products_search (name, sku, short_description, description)
-) ENGINE=MyISAM;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS purchases (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   purchase_number VARCHAR(50) NOT NULL UNIQUE,
   supplier_id BIGINT UNSIGNED NOT NULL,
+  branch_id BIGINT UNSIGNED NULL,
   purchased_at DATETIME NOT NULL,
   status VARCHAR(20) NOT NULL DEFAULT 'pending',
   subtotal DECIMAL(13,2) NOT NULL DEFAULT 0,
@@ -161,8 +170,10 @@ CREATE TABLE IF NOT EXISTS purchases (
   notes TEXT NULL,
   created_by BIGINT UNSIGNED NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  KEY idx_purchases_date (purchased_at)
-) ENGINE=MyISAM;
+  KEY idx_purchases_date (purchased_at),
+  KEY idx_purchases_supplier (supplier_id),
+  KEY idx_purchases_branch_date (branch_id, purchased_at, status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS purchase_items (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -171,13 +182,16 @@ CREATE TABLE IF NOT EXISTS purchase_items (
   quantity INT UNSIGNED NOT NULL,
   unit_cost DECIMAL(13,2) NOT NULL,
   line_total DECIMAL(13,2) NOT NULL,
-  serials_json LONGTEXT NULL
-) ENGINE=MyISAM;
+  serials_json LONGTEXT NULL,
+  KEY idx_purchase_items_purchase (purchase_id),
+  KEY idx_purchase_items_product (product_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS web_orders (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   order_number VARCHAR(50) NOT NULL UNIQUE,
   customer_id BIGINT UNSIGNED NOT NULL,
+  branch_id BIGINT UNSIGNED NULL,
   placed_at DATETIME NOT NULL,
   status VARCHAR(24) NOT NULL DEFAULT 'pending',
   payment_method VARCHAR(60) NOT NULL DEFAULT 'Cash on Delivery',
@@ -189,8 +203,10 @@ CREATE TABLE IF NOT EXISTS web_orders (
   shipping_address TEXT NOT NULL,
   customer_note TEXT NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  KEY idx_web_orders_status_date (status, placed_at)
-) ENGINE=MyISAM;
+  KEY idx_web_orders_status_date (status, placed_at),
+  KEY idx_web_orders_customer (customer_id),
+  KEY idx_web_orders_branch_status_date (branch_id, status, placed_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS web_order_items (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -200,13 +216,16 @@ CREATE TABLE IF NOT EXISTS web_order_items (
   unit_price DECIMAL(13,2) NOT NULL,
   unit_cost DECIMAL(13,2) NOT NULL,
   item_discount DECIMAL(13,2) NOT NULL DEFAULT 0,
-  line_total DECIMAL(13,2) NOT NULL
-) ENGINE=MyISAM;
+  line_total DECIMAL(13,2) NOT NULL,
+  KEY idx_web_items_order (web_order_id),
+  KEY idx_web_items_product (product_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS sales (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   invoice_number VARCHAR(50) NOT NULL UNIQUE,
   customer_id BIGINT UNSIGNED NULL,
+  branch_id BIGINT UNSIGNED NULL,
   web_order_id BIGINT UNSIGNED NULL UNIQUE,
   sold_at DATETIME NOT NULL,
   channel VARCHAR(20) NOT NULL DEFAULT 'pos',
@@ -216,13 +235,18 @@ CREATE TABLE IF NOT EXISTS sales (
   discount_amount DECIMAL(13,2) NOT NULL DEFAULT 0,
   tax_amount DECIMAL(13,2) NOT NULL DEFAULT 0,
   total DECIMAL(13,2) NOT NULL DEFAULT 0,
+  paid_amount DECIMAL(13,2) NOT NULL DEFAULT 0,
+  due_amount DECIMAL(13,2) NOT NULL DEFAULT 0,
+  trade_in_allowance DECIMAL(13,2) NOT NULL DEFAULT 0,
   cost_total DECIMAL(13,2) NOT NULL DEFAULT 0,
   gross_profit DECIMAL(13,2) NOT NULL DEFAULT 0,
   notes TEXT NULL,
   created_by BIGINT UNSIGNED NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  KEY idx_sales_date_status (sold_at, status)
-) ENGINE=MyISAM;
+  KEY idx_sales_date_status (sold_at, status),
+  KEY idx_sales_customer (customer_id),
+  KEY idx_sales_branch_date (branch_id, sold_at, status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS sale_items (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -233,8 +257,11 @@ CREATE TABLE IF NOT EXISTS sale_items (
   unit_cost DECIMAL(13,2) NOT NULL,
   item_discount DECIMAL(13,2) NOT NULL DEFAULT 0,
   total DECIMAL(13,2) NOT NULL,
-  cost_total DECIMAL(13,2) NOT NULL
-) ENGINE=MyISAM;
+  cost_total DECIMAL(13,2) NOT NULL,
+  warranty_months SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+  KEY idx_sale_items_sale (sale_id),
+  KEY idx_sale_items_product (product_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS sale_payments (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -242,22 +269,82 @@ CREATE TABLE IF NOT EXISTS sale_payments (
   method VARCHAR(60) NOT NULL,
   amount DECIMAL(13,2) NOT NULL,
   reference VARCHAR(120) NULL,
-  paid_at DATETIME NOT NULL
-) ENGINE=MyISAM;
+  paid_at DATETIME NOT NULL,
+  KEY idx_sale_payments_sale (sale_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS cash_ledger (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  branch_id BIGINT UNSIGNED NULL,
+  account_id BIGINT UNSIGNED NULL,
+  flow_type VARCHAR(16) NOT NULL DEFAULT 'inflow',
+  source_type VARCHAR(32) NOT NULL,
+  source_id BIGINT UNSIGNED NOT NULL,
+  amount DECIMAL(13,2) NOT NULL,
+  method VARCHAR(60) NOT NULL,
+  reference VARCHAR(120) NULL,
+  note VARCHAR(255) NULL,
+  created_by BIGINT UNSIGNED NULL,
+  created_at DATETIME NOT NULL,
+  KEY idx_cash_ledger_date (created_at),
+  KEY idx_cash_branch_date (branch_id, created_at),
+  KEY idx_cash_account_date (account_id, created_at),
+  UNIQUE KEY uq_cash_ledger_source (source_type, source_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS customer_due_ledger (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  customer_id BIGINT UNSIGNED NOT NULL,
+  branch_id BIGINT UNSIGNED NULL,
+  sale_id BIGINT UNSIGNED NOT NULL,
+  entry_type VARCHAR(20) NOT NULL,
+  debit DECIMAL(13,2) NOT NULL DEFAULT 0,
+  credit DECIMAL(13,2) NOT NULL DEFAULT 0,
+  method VARCHAR(60) NULL,
+  reference VARCHAR(120) NULL,
+  description VARCHAR(255) NULL,
+  created_by BIGINT UNSIGNED NULL,
+  occurred_at DATETIME NOT NULL,
+  source_type VARCHAR(20) NOT NULL,
+  source_id BIGINT UNSIGNED NOT NULL,
+  UNIQUE KEY uq_due_ledger_source (source_type, source_id),
+  KEY idx_due_customer_date (customer_id, occurred_at),
+  KEY idx_due_sale (sale_id),
+  KEY idx_due_branch_date (branch_id, occurred_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS trade_in_devices (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  sale_id BIGINT UNSIGNED NOT NULL,
+  customer_id BIGINT UNSIGNED NULL,
+  device_name VARCHAR(180) NOT NULL,
+  imei_or_serial VARCHAR(140) NULL,
+  condition_grade VARCHAR(80) NOT NULL,
+  allowance DECIMAL(13,2) NOT NULL DEFAULT 0,
+  notes VARCHAR(500) NULL,
+  received_by BIGINT UNSIGNED NULL,
+  received_at DATETIME NOT NULL,
+  KEY idx_trade_in_sale (sale_id),
+  KEY idx_trade_in_customer (customer_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS product_serials (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   product_id BIGINT UNSIGNED NOT NULL,
+  branch_id BIGINT UNSIGNED NULL,
   serial_number VARCHAR(140) NOT NULL UNIQUE,
   status VARCHAR(20) NOT NULL DEFAULT 'available',
   sold_sale_item_id BIGINT UNSIGNED NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  KEY idx_serial_product_status (product_id, status)
-) ENGINE=MyISAM;
+  KEY idx_serial_product_status (product_id, status),
+  KEY idx_serial_branch_status (branch_id, status),
+  KEY idx_serial_branch_product_status (branch_id, product_id, status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS stock_movements (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   product_id BIGINT UNSIGNED NOT NULL,
+  branch_id BIGINT UNSIGNED NULL,
   serial_id BIGINT UNSIGNED NULL,
   movement_type VARCHAR(30) NOT NULL,
   quantity DECIMAL(13,2) NOT NULL,
@@ -268,11 +355,17 @@ CREATE TABLE IF NOT EXISTS stock_movements (
   created_by BIGINT UNSIGNED NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   KEY idx_stock_product_date (product_id, created_at),
-  KEY idx_stock_reference (reference_type, reference_id)
-) ENGINE=MyISAM;
+  KEY idx_stock_reference (reference_type, reference_id),
+  KEY idx_stock_serial (serial_id),
+  KEY idx_stock_branch_date (branch_id, created_at),
+  KEY idx_stock_branch_product_date (branch_id, product_id, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS expenses (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  branch_id BIGINT UNSIGNED NULL,
+  cash_account_id BIGINT UNSIGNED NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'active',
   category VARCHAR(120) NOT NULL,
   title VARCHAR(220) NOT NULL,
   amount DECIMAL(13,2) NOT NULL,
@@ -280,8 +373,10 @@ CREATE TABLE IF NOT EXISTS expenses (
   description TEXT NULL,
   created_by BIGINT UNSIGNED NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  KEY idx_expenses_date (expense_date)
-) ENGINE=MyISAM;
+  KEY idx_expenses_date (expense_date),
+  KEY idx_expenses_creator (created_by),
+  KEY idx_expenses_branch_date (branch_id, expense_date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS warranty_claims (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -289,6 +384,7 @@ CREATE TABLE IF NOT EXISTS warranty_claims (
   claim_type VARCHAR(24) NOT NULL DEFAULT 'warranty',
   unit_received TINYINT(1) NOT NULL DEFAULT 0,
   customer_id BIGINT UNSIGNED NULL,
+  branch_id BIGINT UNSIGNED NULL,
   sale_id BIGINT UNSIGNED NULL,
   sale_item_id BIGINT UNSIGNED NULL,
   product_id BIGINT UNSIGNED NOT NULL,
@@ -299,13 +395,229 @@ CREATE TABLE IF NOT EXISTS warranty_claims (
   completed_at DATETIME NULL,
   created_by BIGINT UNSIGNED NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  KEY idx_warranty_status_date (status, received_at)
-) ENGINE=MyISAM;
+  KEY idx_warranty_status_date (status, received_at),
+  KEY idx_warranty_customer (customer_id),
+  KEY idx_warranty_sale (sale_id),
+  KEY idx_warranty_sale_item (sale_item_id),
+  KEY idx_warranty_product (product_id),
+  KEY idx_warranty_branch_date (branch_id, received_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS branches (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  branch_code VARCHAR(24) NOT NULL UNIQUE,
+  name VARCHAR(140) NOT NULL,
+  phone VARCHAR(60) NULL,
+  email VARCHAR(190) NULL,
+  address TEXT NULL,
+  is_active TINYINT(1) NOT NULL DEFAULT 1,
+  is_default TINYINT(1) NOT NULL DEFAULT 0,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_branches_active (is_active, is_default)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS branch_inventory (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  branch_id BIGINT UNSIGNED NOT NULL,
+  product_id BIGINT UNSIGNED NOT NULL,
+  stock_qty INT NOT NULL DEFAULT 0,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_branch_product (branch_id, product_id),
+  KEY idx_branch_stock_product (product_id, branch_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS cash_accounts (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  branch_id BIGINT UNSIGNED NOT NULL,
+  account_name VARCHAR(100) NOT NULL,
+  account_type VARCHAR(24) NOT NULL DEFAULT 'cash',
+  is_default TINYINT(1) NOT NULL DEFAULT 0,
+  is_active TINYINT(1) NOT NULL DEFAULT 1,
+  created_by BIGINT UNSIGNED NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_cash_account_branch_name (branch_id, account_name),
+  KEY idx_cash_accounts_active (branch_id, is_active)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS cashbook_entries (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  branch_id BIGINT UNSIGNED NOT NULL,
+  account_id BIGINT UNSIGNED NOT NULL,
+  flow_type VARCHAR(16) NOT NULL,
+  category VARCHAR(100) NOT NULL,
+  title VARCHAR(220) NOT NULL,
+  amount DECIMAL(13,2) NOT NULL,
+  reference VARCHAR(120) NULL,
+  notes TEXT NULL,
+  entry_date DATETIME NOT NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'posted',
+  created_by BIGINT UNSIGNED NULL,
+  reversed_by BIGINT UNSIGNED NULL,
+  reversed_at DATETIME NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_cashbook_branch_date (branch_id, entry_date),
+  KEY idx_cashbook_account_date (account_id, entry_date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS cash_transfers (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  branch_id BIGINT UNSIGNED NOT NULL,
+  source_account_id BIGINT UNSIGNED NOT NULL,
+  target_account_id BIGINT UNSIGNED NOT NULL,
+  amount DECIMAL(13,2) NOT NULL,
+  reference VARCHAR(120) NULL,
+  notes VARCHAR(255) NULL,
+  transfer_date DATETIME NOT NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'posted',
+  created_by BIGINT UNSIGNED NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_cash_transfer_branch_date (branch_id, transfer_date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS cash_closings (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  branch_id BIGINT UNSIGNED NOT NULL,
+  account_id BIGINT UNSIGNED NOT NULL,
+  closing_date DATE NOT NULL,
+  expected_balance DECIMAL(13,2) NOT NULL,
+  counted_balance DECIMAL(13,2) NOT NULL,
+  variance DECIMAL(13,2) NOT NULL,
+  note VARCHAR(255) NULL,
+  closed_by BIGINT UNSIGNED NULL,
+  closed_at DATETIME NOT NULL,
+  UNIQUE KEY uq_cash_closing_account_day (account_id, closing_date),
+  KEY idx_cash_closings_branch_day (branch_id, closing_date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS employee_profiles (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  admin_id BIGINT UNSIGNED NOT NULL UNIQUE,
+  branch_id BIGINT UNSIGNED NOT NULL,
+  job_title VARCHAR(120) NOT NULL DEFAULT 'Staff',
+  salary_basis VARCHAR(20) NOT NULL DEFAULT 'monthly',
+  base_salary DECIMAL(13,2) NOT NULL DEFAULT 0,
+  hire_date DATE NULL,
+  is_active TINYINT(1) NOT NULL DEFAULT 1,
+  notes TEXT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  KEY idx_employee_branch_active (branch_id, is_active)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS attendance_records (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  employee_id BIGINT UNSIGNED NOT NULL,
+  branch_id BIGINT UNSIGNED NOT NULL,
+  attendance_date DATE NOT NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'present',
+  check_in TIME NULL,
+  check_out TIME NULL,
+  note VARCHAR(500) NULL,
+  recorded_by BIGINT UNSIGNED NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_attendance_employee_day (employee_id, attendance_date),
+  KEY idx_attendance_branch_day (branch_id, attendance_date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS leave_records (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  employee_id BIGINT UNSIGNED NOT NULL,
+  branch_id BIGINT UNSIGNED NOT NULL,
+  leave_type VARCHAR(60) NOT NULL,
+  start_date DATE NOT NULL,
+  end_date DATE NOT NULL,
+  days DECIMAL(5,2) NOT NULL DEFAULT 1,
+  status VARCHAR(20) NOT NULL DEFAULT 'pending',
+  note VARCHAR(1000) NULL,
+  review_note VARCHAR(500) NULL,
+  recorded_by BIGINT UNSIGNED NULL,
+  reviewed_by BIGINT UNSIGNED NULL,
+  reviewed_at DATETIME NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_leave_employee_date (employee_id, start_date),
+  KEY idx_leave_branch_status (branch_id, status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS payroll_runs (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  branch_id BIGINT UNSIGNED NOT NULL,
+  period_start DATE NOT NULL,
+  period_end DATE NOT NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'draft',
+  gross_total DECIMAL(13,2) NOT NULL DEFAULT 0,
+  deduction_total DECIMAL(13,2) NOT NULL DEFAULT 0,
+  net_total DECIMAL(13,2) NOT NULL DEFAULT 0,
+  notes TEXT NULL,
+  created_by BIGINT UNSIGNED NULL,
+  approved_by BIGINT UNSIGNED NULL,
+  reviewed_by BIGINT UNSIGNED NULL,
+  review_note VARCHAR(500) NULL,
+  paid_by BIGINT UNSIGNED NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  approved_at DATETIME NULL,
+  reviewed_at DATETIME NULL,
+  paid_at DATETIME NULL,
+  UNIQUE KEY uq_payroll_branch_period (branch_id, period_start, period_end),
+  KEY idx_payroll_branch_status (branch_id, status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS payroll_items (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  payroll_run_id BIGINT UNSIGNED NOT NULL,
+  employee_id BIGINT UNSIGNED NOT NULL,
+  base_pay DECIMAL(13,2) NOT NULL DEFAULT 0,
+  overtime_pay DECIMAL(13,2) NOT NULL DEFAULT 0,
+  bonus DECIMAL(13,2) NOT NULL DEFAULT 0,
+  deductions DECIMAL(13,2) NOT NULL DEFAULT 0,
+  net_pay DECIMAL(13,2) NOT NULL DEFAULT 0,
+  note VARCHAR(500) NULL,
+  UNIQUE KEY uq_payroll_item_employee (payroll_run_id, employee_id),
+  KEY idx_payroll_items_employee (employee_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS stock_count_submissions (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  branch_id BIGINT UNSIGNED NOT NULL,
+  product_id BIGINT UNSIGNED NOT NULL,
+  system_qty INT NOT NULL,
+  counted_qty INT NOT NULL,
+  note VARCHAR(500) NULL,
+  review_note VARCHAR(500) NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'pending',
+  submitted_by BIGINT UNSIGNED NULL,
+  reviewed_by BIGINT UNSIGNED NULL,
+  reviewed_at DATETIME NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_stock_count_branch_status (branch_id, status, created_at),
+  KEY idx_stock_count_product (product_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS stock_transfer_requests (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  source_branch_id BIGINT UNSIGNED NOT NULL,
+  target_branch_id BIGINT UNSIGNED NOT NULL,
+  product_id BIGINT UNSIGNED NOT NULL,
+  quantity INT UNSIGNED NOT NULL,
+  serial_numbers LONGTEXT NULL,
+  note VARCHAR(500) NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'pending',
+  requested_by BIGINT UNSIGNED NULL,
+  reviewed_by BIGINT UNSIGNED NULL,
+  reviewed_at DATETIME NULL,
+  review_note VARCHAR(500) NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_transfer_source_status (source_branch_id, status, created_at),
+  KEY idx_transfer_target_status (target_branch_id, status, created_at),
+  KEY idx_transfer_product (product_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Demo administrator: admin@nexatech.com / Admin@1234 (bcrypt; change this after first login).
 INSERT INTO admins (id, full_name, email, password_hash, role, is_active)
-VALUES (1, 'NexaTech Administrator', 'admin@nexatech.com', '$2y$12$abcdefghijklmnopqrstuu64liwz4/L.ShDLOOF4HJOQu4ZS.Rfnu', 'owner', 1)
+VALUES (1, 'NexaTech Administrator', 'admin@nexatech.com', '$2y$12$abcdefghijklmnopqrstuu64liwz4/L.ShDLOOF4HJOQu4ZS.Rfnu', 'admin', 1)
 ON DUPLICATE KEY UPDATE email=VALUES(email);
+
+INSERT INTO branches (id,branch_code,name,address,is_active,is_default) VALUES (1,'MAIN','Main Branch','Dhanmondi, Dhaka',1,1) ON DUPLICATE KEY UPDATE name=VALUES(name),is_active=1,is_default=1;
 
 INSERT INTO site_settings (setting_key, setting_value, setting_group) VALUES
 ('store_name','NexaTech','brand'),
@@ -318,15 +630,15 @@ INSERT INTO site_settings (setting_key, setting_value, setting_group) VALUES
 ('contact_email','hello@nexatech.com','contact'),
 ('address','House 18, Road 7, Dhanmondi, Dhaka 1205, Bangladesh','contact'),
 ('google_maps_embed','https://www.google.com/maps?q=Dhanmondi,Dhaka&output=embed','contact'),
-('currency_symbol','à§³','commerce'),
+('currency_symbol','৳','commerce'),
 ('vat_rate','5','commerce'),
 ('low_stock_limit','5','commerce'),
-('copyright_text','Â© 2026 NexaTech Retail. Thoughtful technology, every day.','footer'),
+('copyright_text','© 2026 NexaTech Retail. Thoughtful technology, every day.','footer'),
 ('credits','Designed for the way you live with technology.','footer'),
 ('footer_note','Well chosen. Well supported.','footer'),
 ('city_label','Dhaka','contact'),
 ('country_label','Bangladesh','contact'),
-('announcement_text','Complimentary delivery across Dhaka on orders over à§³10,000.','storefront'),
+('announcement_text','Complimentary delivery across Dhaka on orders over ৳10,000.','storefront'),
 ('timezone','Asia/Dhaka','general')
 ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value), setting_group=VALUES(setting_group);
 
@@ -336,7 +648,7 @@ INSERT INTO site_sections (id, section_key, title, eyebrow, body, image_url, cta
 (3,'navigation','Offers','',NULL,NULL,NULL,'/offers.php',3,1),
 (4,'navigation','Our story','',NULL,NULL,NULL,'/about.php',4,1),
 (5,'navigation','Visit us','',NULL,NULL,NULL,'/contact.php',5,1),
-(10,'hero_slides','A quieter kind of power','New season Â· 01','Thoughtful design, brilliant performance. Discover the devices that make every day feel a little more considered.','https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=1800&q=90','Explore the collection','/products.php?category=smartphones',1,1),
+(10,'hero_slides','A quieter kind of power','New season · 01','Thoughtful design, brilliant performance. Discover the devices that make every day feel a little more considered.','https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=1800&q=90','Explore the collection','/products.php?category=smartphones',1,1),
 (11,'hero_slides','A better way to work','Work, in balance','Beautifully capable essentials for focus, flow, and everything in between.','https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=1800&q=90','Find your next tool','/products.php?category=laptops',2,1),
 (12,'hero_slides','Sound that stays with you','Listen closer','Exceptional sound, considered comfort, and details made to disappear.','https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=1800&q=90','Meet your sound','/products.php?category=audio',3,1),
 (20,'promotions','A little more, every day','Storewide delivery','Complimentary delivery across Dhaka on select purchases. Your next essential is closer than you think.','https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=1200&q=85','See current offers','/offers.php',1,1),
@@ -356,9 +668,9 @@ INSERT INTO site_sections (id, section_key, title, eyebrow, body, image_url, cta
 (54,'expense_categories','Transport','',NULL,NULL,NULL,NULL,5,1),
 (55,'expense_categories','Staff & Operations','',NULL,NULL,NULL,NULL,6,1),
 (60,'checkout_methods','Cash on Delivery','',NULL,NULL,NULL,NULL,1,1),
-(70,'home_intro','Good technology doesnâ€™t ask for attention.','', 'It gives it back.',NULL,'Our point of view','/about.php',1,1),
+(70,'home_intro','Good technology doesn’t ask for attention.','', 'It gives it back.',NULL,'Our point of view','/about.php',1,1),
 (71,'home_categories','Find your everyday.','Explore by intention','Choose a useful place to begin.','', 'View all collections','/products.php',1,1),
-(72,'home_featured','Fewer things. Better things.','The considered edit','A small selection of thoughtful tools, chosen for the details you notice and the ones you donâ€™t.',NULL,'Discover the full collection','/products.php',1,1),
+(72,'home_featured','Fewer things. Better things.','The considered edit','A small selection of thoughtful tools, chosen for the details you notice and the ones you don’t.',NULL,'Discover the full collection','/products.php',1,1),
 (73,'store_promises','Chosen with care','01','Products selected for useful design and dependable quality.',NULL,NULL,NULL,1,1),
 (74,'store_promises','People who know','02','Helpful, local guidance before and after you choose.',NULL,NULL,NULL,2,1),
 (75,'store_promises','Support that stays','03','Warranty and service support from a team close at hand.',NULL,NULL,NULL,3,1),
@@ -409,7 +721,7 @@ INSERT INTO products (id,category_id,brand_id,name,slug,sku,short_description,de
 (10,7,7,'SanDisk Extreme Portable SSD 1TB','sandisk-extreme-ssd-1tb','SDK-EXT-1TB','Fast, dependable storage that travels well.','A pocket-sized solid-state drive for backups and project files, with a rugged exterior for everyday carry.','https://images.unsplash.com/photo-1591488320449-011701bb6704?auto=format&fit=crop&w=1200&q=90',15900,NULL,11500,1,3,0,60,0,'active'),
 (11,1,1,'iPad Air 11-inch','ipad-air-11','APL-IPADAIR-11','A bright, versatile canvas for work and downtime.','A slim tablet with a crisp 11-inch display, fast performance, and support for a range of creative workflows.','https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?auto=format&fit=crop&w=1200&q=90',89900,NULL,73000,4,2,1,12,1,'active'),
 (12,8,8,'Dell UltraSharp 27-inch Monitor','dell-ultrasharp-27','DEL-U2723QE','A calm, detailed workspace with room to breathe.','A sharp 27-inch display with precise color, an adjustable stand, and connectivity for a clean desk setup.','https://images.unsplash.com/photo-1527443224154-c4a3942d3acf?auto=format&fit=crop&w=1200&q=90',67900,NULL,52000,0,2,0,36,0,'active'),
-(13,8,3,'Sony Î±7C II Mirrorless Camera Body','sony-a7c-ii','SNY-A7CII-BODY','Thoughtful controls for a more intentional frame.','A compact mirrorless camera body with a responsive viewfinder and flexible controls for everyday photography.','https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=1200&q=90',82900,NULL,68000,2,2,1,12,0,'active'),
+(13,8,3,'Sony α7C II Mirrorless Camera Body','sony-a7c-ii','SNY-A7CII-BODY','Thoughtful controls for a more intentional frame.','A compact mirrorless camera body with a responsive viewfinder and flexible controls for everyday photography.','https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=1200&q=90',82900,NULL,68000,2,2,1,12,0,'active'),
 (14,3,3,'Sony WF-1000XM5 Earbuds','sony-wf1000xm5','SNY-WF1000XM5','Small, comfortable earbuds with considered noise control.','True wireless earbuds that combine detailed sound, adaptive noise cancellation, and a compact charging case.','https://images.unsplash.com/photo-1585386959984-a4155224a1ad?auto=format&fit=crop&w=1200&q=90',27900,NULL,22000,7,3,1,12,0,'active')
 ON DUPLICATE KEY UPDATE name=VALUES(name), price=VALUES(price), sale_price=VALUES(sale_price), image_url=VALUES(image_url), status=VALUES(status);
 
@@ -424,15 +736,15 @@ INSERT INTO purchase_items (id,purchase_id,product_id,quantity,unit_cost,line_to
 (3,2,3,4,148000,592000,'[]')
 ON DUPLICATE KEY UPDATE quantity=VALUES(quantity), unit_cost=VALUES(unit_cost), line_total=VALUES(line_total);
 
-INSERT INTO sales (id,invoice_number,customer_id,web_order_id,sold_at,channel,status,payment_status,subtotal,discount_amount,tax_amount,total,cost_total,gross_profit,notes,created_by) VALUES
-(1,'INV-2026-000001',1,NULL,'2026-12-10 11:42:00','pos','completed','paid',209700,3000,10335,217035,169000,37700,'Demo sale with one serialized phone and two headphones.',1),
-(2,'INV-2026-000002',2,NULL,'2026-12-11 09:18:00','pos','completed','paid',3900,0,195,4095,2500,1400,'Demo counter sale.',1)
-ON DUPLICATE KEY UPDATE total=VALUES(total), gross_profit=VALUES(gross_profit);
+INSERT INTO sales (id,invoice_number,customer_id,web_order_id,sold_at,channel,status,payment_status,subtotal,discount_amount,tax_amount,total,paid_amount,due_amount,trade_in_allowance,cost_total,gross_profit,notes,created_by) VALUES
+(1,'INV-2026-000001',1,NULL,'2026-12-10 11:42:00','pos','completed','paid',209700,3000,10335,217035,217035,0,0,169000,37700,'Demo sale with one serialized phone and two headphones.',1),
+(2,'INV-2026-000002',2,NULL,'2026-12-11 09:18:00','pos','completed','paid',3900,0,195,4095,4095,0,0,2500,1400,'Demo counter sale.',1)
+ON DUPLICATE KEY UPDATE total=VALUES(total), paid_amount=VALUES(paid_amount), due_amount=VALUES(due_amount), trade_in_allowance=VALUES(trade_in_allowance), gross_profit=VALUES(gross_profit);
 
-INSERT INTO sale_items (id,sale_id,product_id,quantity,unit_price,unit_cost,item_discount,total,cost_total) VALUES
-(1,1,1,1,139900,115000,0,139900,115000),
-(2,1,4,2,34900,27000,3000,66700,54000),
-(3,2,6,1,3900,2500,0,3900,2500)
+INSERT INTO sale_items (id,sale_id,product_id,quantity,unit_price,unit_cost,item_discount,total,cost_total,warranty_months) VALUES
+(1,1,1,1,139900,115000,0,139900,115000,12),
+(2,1,4,2,34900,27000,3000,66800,54000,12),
+(3,2,6,1,3900,2500,0,3900,2500,6)
 ON DUPLICATE KEY UPDATE quantity=VALUES(quantity), total=VALUES(total);
 
 INSERT INTO sale_payments (id,sale_id,method,amount,reference,paid_at) VALUES
@@ -480,3 +792,12 @@ ON DUPLICATE KEY UPDATE amount=VALUES(amount), description=VALUES(description);
 -- A few realistic audit events establish the security timeline without exposing credential material.
 INSERT INTO audit_logs (admin_id,action,entity_type,entity_id,description,ip_address,user_agent,created_at) VALUES
 (1,'seed','system',NULL,'Development seed data installed.','127.0.0.1','NexaTech Retail OS installer','2026-12-01 09:00:00');
+
+INSERT INTO cash_accounts (branch_id,account_name,account_type,is_default,is_active) VALUES (1,'Cash','cash',1,1) ON DUPLICATE KEY UPDATE is_default=1,is_active=1;
+INSERT INTO branch_inventory (branch_id,product_id,stock_qty) SELECT 1,id,stock_qty FROM products ON DUPLICATE KEY UPDATE stock_qty=VALUES(stock_qty);
+UPDATE product_serials SET branch_id=1 WHERE branch_id IS NULL;
+UPDATE purchases SET branch_id=1 WHERE branch_id IS NULL;
+UPDATE web_orders SET branch_id=1 WHERE branch_id IS NULL;
+UPDATE sales SET branch_id=1 WHERE branch_id IS NULL;
+UPDATE stock_movements SET branch_id=1 WHERE branch_id IS NULL;
+UPDATE warranty_claims SET branch_id=1 WHERE branch_id IS NULL;
