@@ -3,7 +3,7 @@
 # NexaTech Retail OS
 ### Enterprise Retail Shop ERP & Dynamic E-Commerce Platform
 
-[![PHP 8 CI](https://github.com/MUSAFFA24103069/nexatech-retail-os/actions/workflows/php-lint.yml/badge.svg)]([https://github.com/MUSAFFA24103069/nexatech-retail-os/actions/workflows/php-lint.yml](https://github.com/MUSAFFA24103069/nexatech-retail-os/actions/workflows/php-lint.yml))
+[![PHP 8 CI](https://github.com/itsmusaffa/nexatech-retail-os/actions/workflows/php-lint.yml/badge.svg)](https://github.com/itsmusaffa/nexatech-retail-os/actions/workflows/php-lint.yml)
 [![PHP Version](https://img.shields.io/badge/PHP-8.0%2B-777BB4?style=for-the-badge&logo=php&logoColor=white)](https://www.php.net/)
 [![MySQL](https://img.shields.io/badge/MySQL-8.0%2B%20%7C%20MariaDB-4479A1?style=for-the-badge&logo=mysql&logoColor=white)](https://www.mysql.com/)
 [![Security](https://img.shields.io/badge/Security-PDO%20%7C%20CSRF%20%7C%20XSS-2ea44f?style=for-the-badge)](https://owasp.org/)
@@ -87,7 +87,7 @@ graph TD
 ### Setup Steps
 1. **Clone the Repository**
 ```bash
-git clone https://github.com/MUSAFFA24103069/nexatech-retail-os.git
+git clone https://github.com/itsmusaffa/nexatech-retail-os.git
 cd nexatech-retail-os
 ```
 2. **Initialize the Database**
@@ -131,5 +131,5 @@ nexatech-retail-os/
 ---
 
 <div align="center">
-  <sub>Built with PHP 8, MySQL, and Vanilla JS · Engineered by <a href="https://github.com/MUSAFFA24103069">MUSAFFA24103069</a></sub>
+  <sub>Built with PHP 8, MySQL, and Vanilla JS · Engineered by <a href="https://github.com/itsmusaffa">itsmusaffa</a></sub>
 </div>
