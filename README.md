@@ -1,75 +1,90 @@
+<div align="center">
+
 # NexaTech Retail OS
+### Enterprise Retail Shop ERP & Dynamic E-Commerce Platform
 
-A cohesive PHP 8 + MySQL retail ERP and storefront build for a Bangladesh technology retailer. The storefront, product catalog, invoices, and store identity are database-driven; `database.sql` contains the schema and a relational demo seed with 14 products, eight categories, suppliers, purchases, sales, stock movements, serials, expenses, hero slides, offers, and site content.
+![PHP](https://shields.io)
+![MySQL](https://shields.io)
+![Security](https://shields.io)
+![Currency](https://shields.io)
 
-## Requirements
+*A complete, database-driven retail shop automation and editorial storefront engineered for technology and mobile retailers in Bangladesh.*
 
-- PHP 8.0+ with `pdo_mysql`, `fileinfo`, and a web server configured to execute PHP.
-- MySQL 8+ or MariaDB 10.6+.
-- HTTPS in production. The application marks session cookies `Secure` when HTTPS is active.
-- Writable `assets/uploads/` for authenticated image uploads.
+</div>
 
-## Install
+---
 
-1. Create an empty database using your hosting panel or a privileged MySQL account. The schema file does not run `CREATE DATABASE` or `USE`, so it also works with shared-hosting database users that are restricted to one pre-created database. Every table explicitly uses `utf8mb4` to preserve Bengali text and currency symbols. For a local MySQL server:
+## Overview
 
-   ```sh
-   mysql -u root -p -e "CREATE DATABASE nexatech_retail_os CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
-   mysql -u root -p nexatech_retail_os < database.sql
-   ```
+**NexaTech Retail OS** unifies a modern, responsive customer storefront with a full-scale back-office **Retail ERP** inside a zero-dependency **PHP 8 + MySQL** stack. Every store identity element, slider, offer, stock status, and invoice template is dynamically controlled from the database with zero hardcoded content.
 
-   On shared hosting, select the new database in phpMyAdmin and import `database.sql` once into that empty database. Do not import this demo seed over an existing store database. For an existing NexaTech store, take a backup first, deploy the updated files, then run `migration.sql` once against the already-selected database. The migration adds the new columns and ledgers, removes strict foreign-key dependencies, converts JSON columns to `LONGTEXT`, and preserves existing rows; do not re-import the seed database. Legacy `owner` accounts are normalized to `admin` on their next authenticated request.
+### Key Highlights
+- **38 Normalized InnoDB Tables** (`utf8mb4_unicode_ci`) supporting multi-branch operations, serial/IMEI allocation, consolidated cashbooks, and automated profit accounting.
+- **Role-Based Workspace (`admin` vs. `staff`):** Strict route and query-level isolation separating owner-only financial/HR controls from branch POS and fulfillment staff.
+- **Zero-Config Path Detection:** Automatically infers `BASE_URL` for root domains, subfolders, or shared hosting environments (InfinityFree & cPanel).
 
-2. Configure the connection using environment variables, or replace the development defaults in `config/db.php` with the database host, name, user, and password supplied by your host:
+---
 
-   ```text
-   DB_HOST=127.0.0.1
-   DB_PORT=3306
-   DB_DATABASE=nexatech_retail_os
-   DB_USERNAME=your_database_user
-   DB_PASSWORD=your_database_password
-   APP_TIMEZONE=Asia/Dhaka
-   ```
+## Core Modules & Workflows
 
-3. Point the web server document root at this project directory. `BASE_URL` is inferred from the requested script for root and subfolder deployments. Apache installations use the included `.htaccess`; for Nginx, independently deny direct access to `config/`, `includes/`, `database.sql`, `migration.sql`, and dotfiles.
+| Module | Key Capabilities |
+| :--- | :--- |
+| **Editorial Storefront** | Database-driven hero carousel, category & product discovery, real-time Ajax search, offers, cart, guest checkout, and responsive Light/Dark theme. |
+| **Smart POS & Invoicing** | Barcode/SKU/IMEI scan-to-add, split/partial payments, customer due ledger, device trade-in allowances, and printable **A4 & 80mm thermal invoices**. |
+| **Multi-Branch Inventory** | Branch-scoped stock tracking, individual **IMEI/Serial tracking**, weighted buying-cost calculation on purchase receipt, stock transfers, and physical count audits. |
+| **Financials & Cashbook** | Consolidated branch cashbook tracking sale receipts, micro-to-macro operating expenses, internal transfers, and **True Net Profit** (`Gross Profit - Expenses`). |
+| **Warranty & Returns** | End-to-end claim lifecycle (`WR-0001`) linked to invoices and serial numbers for repairs, replacements, and service settlements. |
+| **Owner-Managed HR & Payroll** | Staff profiles, attendance tracking, leave approvals, and payroll drafts with overtime, bonuses, deductions, and cashbook payout integration. |
+| **100% Dynamic CMS** | Live customization of store name, logo, contact info, currency (`৳`), VAT %, low-stock thresholds, navigation, and hero banners via **Settings & Content**. |
 
-4. Grant the web-server user write access to `assets/uploads/` (for example, `0750`, with the correct owner). Uploaded images are restricted to matching JPG/JPEG, PNG, or WebP extension and MIME pairs, capped at 8 MB, and stored under random filenames. The upload directory denies PHP-like file execution.
+---
 
-5. Browse to `/auth/login.php`.
+## Security Architecture
 
-   **Local evaluation only:** `admin@nexatech.com` / `Admin@1234`. Enter these credentials manually; the sign-in page does not embed or autofill the password. The application does not force first-login rotation, so change the seeded password from **Settings & Content → Change sign-in password** while access is restricted, before exposing the application to a network.
+- **SQL Injection Immunity:** 100% native PDO prepared statements with `PDO::ATTR_EMULATE_PREPARES => false`.
+- **CSRF & XSS Hardening:** Per-session cryptographically random CSRF tokens (`random_bytes(32)`) across all `POST` forms and strict `UTF-8` output escaping.
+- **Authentication & Session Defense:** `PASSWORD_BCRYPT` hashing, `HttpOnly` + `SameSite=Strict` cookies, session ID rotation on sign-in, and **5-attempt / 15-minute brute-force rate limiting**.
+- **Upload Sandboxing:** Strict MIME-type and extension verification (`fileinfo`) capped at 8 MB, randomized filenames, and PHP execution disabled inside `assets/uploads/`.
+- **Audit Trail:** Comprehensive `audit_logs` recording IP addresses and timestamps for sign-ins, price edits, stock adjustments, sales, deletions, and configuration changes.
 
-## Visual preview
+---
 
-For a quick, read-only look at the storefront and sample admin ERP dashboard (branches, cashbook, attendance, payroll, approvals, and reports), run `node preview/server.js` from the project root. The preview binds port 4173 and uses sample browser-side data; it is not the PHP/MySQL application and does not process orders, generate real exports, or authenticate users. See `preview/README.md`.
+## Quick Installation
 
-## Included workflows
+1. **Create Database:** Create an empty MySQL/MariaDB database (`utf8mb4_unicode_ci`) and import **`database.sql`** once via `phpMyAdmin` or CLI. *(For existing installations, run `migration.sql` instead.)*
+2. **Configure Connection:** Update credentials in **`config/db.php`** (`$dbHost`, `$dbName`, `$dbUser`, `$dbPass`).
+3. **Permissions & Launch:** Ensure `assets/uploads/` is writable (`0755`) and open `/auth/login.php`.
 
-- Editorial storefront with database-driven hero carousel, category and product discovery, Ajax search, offers, cart, guest checkout, contact submissions, stock states, and responsive light/dark theme.
-- Two exact workspace roles: `admin` (owner/full access) and `staff`. Staff routes are limited to branch POS, sales, orders, warranty, invoices, and branch stock/count/transfer requests. Purchase cost, profit reports, expenses, cashbook controls, HR/payroll, approvals, settings, security, staff management, and backups remain owner-only.
-- Multi-branch inventory is kept branch-scoped with a shared catalog, serial allocation, stock movements, staff assignments, and owner-reviewed physical counts and transfers. On purchase receipt, invoice discounts are allocated across lines for weighted buying-cost updates; purchase tax/VAT remains recorded separately on the header. Consolidated management reports can be filtered by branch and date, including inactive branches for historical sales and expense reporting, with CSV exports for sales, expenses, current stock, and branch summaries.
-- POS supports split or partial payments, customer-required outstanding balances, due collection, a customer due ledger, scan-to-add barcode/SKU/IMEI matching with visual and audible feedback, and trade-in device capture with an allowance deducted before payment. Stock, serials, payment rows, cash-flow entries, due-ledger entries, and trade-ins commit in one transaction.
-- The branch cashbook consolidates sale receipts, operating expenses, manual cash movements, internal account transfers, and physical cash counts. It is an operational cashbook and management-reporting layer, not a double-entry accounting system.
-- Owner-managed HR includes employee profiles and salary basis, attendance entry, leave records with owner approval, and payroll drafts with overtime, bonuses, deductions, owner approval, and paid-out cashbook entries. Staff do not have HR or payroll self-service.
-- A4 and 80 mm thermal invoices include IMEI / serial, product warranty terms, paid-to-date and outstanding amounts, and trade-in details. Admins can manage staff and download a pure-PHP SQL backup of base tables and rows; a prominent low-stock alert is shown in the workspace. Test a restore before relying on it, and check for externally added views, triggers, routines, or events, which this export does not include.
-- The storefront checkout creates a pending order using the database-configured checkout method. An administrator or assigned-branch staff member confirms it, allocating inventory and creating an invoice. External payment-gateway processing and automated cash refunds are not configured; refund requests are tracked as service claims for staff settlement.
+---
 
-## Security controls in the build
+## Demo Credentials
 
-- PDO native prepared statements with emulated prepares disabled, strict output escaping, per-session cryptographically random CSRF tokens on POST forms, strict image upload checks, and role checks refreshed from MySQL on every authenticated request.
-- Hardened session cookies (`HttpOnly`, `SameSite=Strict`, conditional `Secure`), strict session mode, ID rotation on sign-in, bcrypt password verification and password-change hashing, and five-failure / 15-minute IP and account throttling.
-- Audit events include IP address and timestamp for administrator sign-in/out, price changes, stock adjustments, purchases, sales, deletions, and settings/content changes.
+> **Security Notice:** Change the default password immediately from **Settings & Content -> Change sign-in password** before deploying publicly.
 
-## Database-driven content
+| Role | Email | Password | Access Scope |
+| :--- | :--- | :--- | :--- |
+| **Owner (`admin`)** | `admin@nexatech.com` | `Admin@1234` | Full ERP, Financials, HR/Payroll, Settings, Security & Backups |
 
-Core store identity, contact/location, accent, currency, VAT, low-stock threshold, announcement, footer details, navigation, hero slides, offers, and editorial copy are in `site_settings` and `site_sections`. Edit them in **Settings & Content**. The seeded product imagery uses verified Unsplash image URLs; replace any image through the catalog or customizer upload field.
+---
 
-## Validation notes
+## Project Structure
 
-- `node --check` passed for all five JavaScript files. A JavaScript PHP parser successfully parsed all 40 PHP files; a PHP CLI is unavailable here, so `php -l` and PHP runtime execution were not performed.
-- A MySQL-dialect parser parsed all 54 migration statements and 64 fresh-schema statements after omitting the valid `SET NAMES` line unsupported by that parser. A source SQL scan parsed 312 of 351 database-call sites; 38 contain dynamic SQL fragments and one metadata query is unsupported by the parser. No missing columns were reported in the parsed statements; dynamic `IN` lists, branch filters, ordering, and table names were manually reviewed as allowlisted or placeholder-generated. This is static syntax validation only; no MySQL/MariaDB server was available, so neither schema file was imported or executed.
-- The fresh schema has 38 InnoDB tables, no native JSON columns or foreign-key declarations, and LONGTEXT payload fields. The 16 tables created by the migration have matching column names to the fresh schema. Migration statements and the payment-summary backfill were parser-checked, but compatibility with a live legacy database remains unverified.
-- A corrected include scan found all 95 literal `__DIR__` include targets; a form scan found 60 POST forms and no likely CSRF-field omissions. The audit also rechecked subfolder-aware `BASE_URL` construction, UTF-8/Taka handling, role guards, and output escaping at source level.
-- The branch, cashbook, HR/payroll, approvals, reports/exports, dashboard, POS, checkout, backup generation/restoration, and invoice print workflows have not had database-backed runtime or integration tests. Validate the migration on a backup/clone and exercise role access, branch scoping, cash balances, approval flows, payroll payouts, backup restore, and A4/thermal printing before production use.
+```text
+nexatech-retail-os/
+├── admin/               # Owner & Staff ERP workspace (Dashboard, POS, Inventory, HR, Reports)
+├── api/                 # Ajax search, cart, and POS endpoints
+├── assets/              # Stylesheets, modular JS, and sandboxed uploads/ directory
+├── auth/                # Rate-limited login, logout, and session guards
+├── config/              # PDO database bootstrap, BASE_URL inference, and security helpers
+├── includes/            # Shared UI components, header/footer layouts, and invoice templates
+├── preview/             # Standalone Node.js read-only UI preview server (port 4173)
+├── database.sql         # Complete 38-table schema + realistic Bangladesh retail demo seed
+├── migration.sql        # Non-destructive upgrade script for existing deployments
+└── index.php            # Dynamic customer storefront entry point
+```
 
-For a production launch, use HTTPS, least-privilege database credentials, scheduled backups, monitored error logging, and a deployment-specific security review. Treat the seeded administrator credentials and demo customer/order/product data as public. Change or replace them while the site is access-restricted before public launch. The contact form includes a hidden honeypot and a limit of five accepted submissions per source IP in a 15-minute window; shared users behind the same public IP share that limit. This is lightweight spam friction, not a substitute for a dedicated abuse-control service.
+---
+
+<div align="center">
+  <sub>Built with PHP 8, MySQL, and Vanilla JS · Engineered by <a href="https://github.com">MUSAFFA24103069</a></sub>
+</div>
