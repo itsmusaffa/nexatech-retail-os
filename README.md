@@ -93,7 +93,7 @@ graph TD
 ### Setup Steps
 1. **Clone the Repository**
 ```bash
-git clone [https://github.com/MUSAFFA24103069/nexatech-retail-os.git](https://github.com/MUSAFFA24103069/nexatech-retail-os.git)
+git clone https://github.com/MUSAFFA24103069/nexatech-retail-os.git
 cd nexatech-retail-os
 ```
 2. **Initialize the Database**
@@ -137,5 +137,5 @@ nexatech-retail-os/
 ---
 
 <div align="center">
-  <sub>Built with PHP 8, MySQL, and Vanilla JS · Engineered by <a href="[https://github.com/MUSAFFA24103069](https://github.com/MUSAFFA24103069)">MUSAFFA24103069</a></sub>
+  <sub>Built with PHP 8, MySQL, and Vanilla JS · Engineered by <a href="https://github.com/MUSAFFA24103069">MUSAFFA24103069</a></sub>
 </div>
