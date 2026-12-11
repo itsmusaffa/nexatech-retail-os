@@ -3,10 +3,7 @@
 # NexaTech Retail OS
 ### Enterprise Retail Shop ERP & Dynamic E-Commerce Platform
 
-![PHP](https://shields.io)
-![MySQL](https://shields.io)
-![Security](https://shields.io)
-![Currency](https://shields.io)
+`PHP 8.0+` · `MySQL 8.0+ / MariaDB` · `Hardened PDO & CSRF Security` · `Currency: ৳ (BDT)`
 
 *A complete, database-driven retail shop automation and editorial storefront engineered for technology and mobile retailers in Bangladesh.*
 
@@ -86,5 +83,5 @@ nexatech-retail-os/
 ---
 
 <div align="center">
-  <sub>Built with PHP 8, MySQL, and Vanilla JS · Engineered by <a href="https://github.com">MUSAFFA24103069</a></sub>
+  <sub>Built with PHP 8, MySQL, and Vanilla JS · Engineered by <strong>MUSAFFA24103069</strong></sub>
 </div>
