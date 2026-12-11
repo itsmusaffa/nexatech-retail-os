@@ -1,0 +1,694 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="description" content="A cinematic product showcase for the Samsung Galaxy S24 Ultra, presented by NexaTech Dhaka.">
+  <meta property="og:title" content="Galaxy S24 Ultra — NexaTech">
+  <meta property="og:description" content="A brighter way to think. Explore the Galaxy S24 Ultra in a premium, motion-led product experience.">
+  <title>Galaxy S24 Ultra — NexaTech</title>
+
+  <!-- Tailwind CDN is included as requested. The page also has complete local CSS so it remains styled if the CDN is blocked. -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+  <script defer src="https://unpkg.com/lenis@1.3.11/dist/lenis.min.js"></script>
+
+  <style>
+    :root{
+      color-scheme:dark;
+      --black:#000;
+      --ink:#f5f5f7;
+      --paper:#f5f5f7;
+      --muted:#a1a1a6;
+      --muted-dark:#6e6e73;
+      --line-dark:rgba(255,255,255,.12);
+      --line-light:rgba(29,29,31,.12);
+      --blue:#8fd2ff;
+      --blue-bright:#67c6ff;
+      --green:#5be0bd;
+      --display:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+      --ease-apple:cubic-bezier(.16,1,.3,1);
+      --max-width:1280px;
+      --page-gutter:clamp(22px,5.7vw,88px);
+    }
+    *,*::before,*::after{box-sizing:border-box}
+    html{scroll-behavior:smooth;scroll-padding-top:88px;background:var(--black)}
+    body{margin:0;background:var(--black);color:var(--ink);font-family:var(--display);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;overflow-x:hidden}
+    body,button,a{font-family:var(--display)}
+    button,a{-webkit-tap-highlight-color:transparent}
+    a{color:inherit;text-decoration:none}
+    button{color:inherit}
+    img{display:block;max-width:100%}
+    ::selection{background:rgba(143,210,255,.34);color:#fff}
+    .skip-link{position:fixed;z-index:5000;left:16px;top:12px;transform:translateY(-150%);padding:10px 14px;border-radius:10px;background:#fff;color:#000}
+    .skip-link:focus{transform:translateY(0)}
+    .page-width{width:min(var(--max-width),calc(100% - var(--page-gutter)*2));margin-inline:auto}
+    .eyebrow{display:flex;align-items:center;gap:10px;color:#b8b8bd;font-size:.68rem;font-weight:700;letter-spacing:.15em;text-transform:uppercase}
+    .eyebrow .dot{width:5px;height:5px;border-radius:50%;background:var(--blue);box-shadow:0 0 14px rgba(103,198,255,.8)}
+    .topline{height:34px;display:flex;align-items:center;justify-content:center;padding:0 16px;background:#101012;color:#c7c7cc;text-align:center;font-size:.65rem;letter-spacing:.015em}
+    .topline a{margin-left:6px;color:#fff}
+    .topline a span{color:var(--blue)}
+    .site-nav{position:sticky;top:0;z-index:1000;border-bottom:1px solid rgba(255,255,255,.09);background:rgba(0,0,0,.66);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%)}
+    .nav-inner{height:68px;display:flex;align-items:center;justify-content:space-between;gap:24px}
+    .brand{display:inline-flex;align-items:center;gap:10px;flex:none}
+    .brand-mark{width:26px;height:26px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.36);border-radius:50%;font-size:.75rem;font-weight:700;letter-spacing:-.08em}
+    .brand-name{font-size:.82rem;font-weight:700;letter-spacing:-.035em}
+    .brand-name small{display:block;margin-top:-2px;color:#86868b;font-size:.48rem;font-weight:500;letter-spacing:.12em;text-transform:uppercase}
+    .nav-links{display:flex;align-items:center;gap:clamp(18px,3vw,40px);color:#b8b8bd;font-size:.72rem}
+    .nav-links a{opacity:.78;transition:opacity .25s var(--ease-apple)}
+    .nav-links a:hover,.nav-links a:focus-visible{opacity:1}
+    .nav-actions{display:flex;align-items:center;gap:14px}
+    .bag-link{display:inline-flex;align-items:center;gap:8px;color:#d4d4d8;font-size:.7rem}
+    .bag-count{min-width:19px;height:19px;display:grid;place-items:center;padding:0 5px;border:1px solid rgba(255,255,255,.2);border-radius:50px;color:#fff;font-size:.62rem}
+    .nav-cta{display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:0 15px;border-radius:999px;background:#f5f5f7;color:#111;font-size:.68rem;font-weight:700;transition:transform .4s var(--ease-apple),opacity .25s ease;will-change:transform,opacity}
+    .nav-cta:hover{transform:translateY(-2px);opacity:.9}
+    .menu-toggle{display:none;width:38px;height:38px;place-items:center;border:1px solid var(--line-dark);border-radius:50%;background:transparent;cursor:pointer}
+    .menu-toggle svg{width:16px;height:16px}
+
+    .hero{position:relative;min-height:min(850px,calc(100svh - 102px));display:grid;grid-template-columns:minmax(0,.92fr) minmax(430px,1.08fr);align-items:center;gap:20px;padding:76px 0 82px;isolation:isolate}
+    .hero::before{content:"";position:absolute;z-index:-2;inset:-10% -13% 0 18%;background:radial-gradient(ellipse at 60% 42%,rgba(33,101,149,.19),transparent 39%),radial-gradient(ellipse at 77% 65%,rgba(77,45,150,.13),transparent 31%);pointer-events:none}
+    .hero-copy{position:relative;z-index:2;max-width:620px;padding-bottom:16px}
+    .hero-copy .eyebrow{margin-bottom:25px}
+    .hero h1{margin:0;font-size:clamp(3.6rem,8vw,7.7rem);font-weight:600;line-height:.93;letter-spacing:-.055em}
+    .word-mask{display:block;overflow:hidden;padding:0 .05em .1em 0;margin-bottom:-.1em}
+    .hero-line{display:block;transform-origin:left center}
+    .gradient-text{background:linear-gradient(105deg,#fff 6%,#e6f6ff 36%,#92d8ff 67%,#d6c3ff 95%);background-clip:text;-webkit-background-clip:text;color:transparent}
+    .hero-description{max-width:470px;margin:27px 0 0;color:#a1a1a6;font-size:clamp(.94rem,1.2vw,1.06rem);line-height:1.75}
+    .hero-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:32px}
+    .button{position:relative;min-height:50px;display:inline-flex;align-items:center;justify-content:center;gap:11px;padding:0 21px;border:1px solid transparent;border-radius:999px;font-size:.76rem;font-weight:700;letter-spacing:-.01em;cursor:pointer;transition:transform .45s var(--ease-apple),opacity .25s ease;will-change:transform,opacity}
+    .button-primary{background:#f5f5f7;color:#101012}
+    .button-primary:hover{opacity:.9}
+    .button-secondary{border-color:rgba(255,255,255,.22);background:rgba(255,255,255,.035);color:#f5f5f7}
+    .button-secondary:hover{opacity:.78}
+    .button svg{width:15px;height:15px;transition:transform .35s var(--ease-apple)}
+    .button:hover svg{transform:translateX(3px)}
+    .hero-footnote{display:flex;align-items:center;gap:9px;margin-top:25px;color:#7d7d82;font-size:.66rem}
+    .hero-footnote svg{width:14px;height:14px;color:#79d8bd}
+    .hero-visual{position:relative;min-height:620px;display:grid;place-items:center;perspective:1200px;isolation:isolate}
+    .hero-halo{position:absolute;width:min(580px,80%);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(54,134,184,.2),rgba(94,69,180,.08) 37%,transparent 70%);filter:blur(16px)}
+    .hero-ring{position:absolute;width:min(560px,76%);aspect-ratio:1;border:1px solid rgba(194,226,255,.12);border-radius:50%;transform:rotateX(68deg) rotateZ(-22deg);box-shadow:0 0 80px rgba(68,156,219,.055),inset 0 0 70px rgba(91,154,212,.035)}
+    .hero-ring::before,.hero-ring::after{content:"";position:absolute;inset:8%;border:1px solid rgba(194,226,255,.08);border-radius:50%}
+    .hero-ring::after{inset:20%;border-color:rgba(194,226,255,.065)}
+    .hero-device-wrap{position:relative;z-index:2;transform:translateY(7px)}
+    .device{position:relative;width:clamp(228px,24vw,310px);aspect-ratio:.49;padding:8px;border:1px solid rgba(212,221,228,.72);border-radius:clamp(34px,4vw,47px);background:linear-gradient(115deg,#8c9295 0%,#2a2d30 12%,#070808 33%,#33373a 68%,#a0a3a4 100%);box-shadow:inset 1px 0 2px rgba(255,255,255,.7),inset -1px 0 2px rgba(255,255,255,.26),0 38px 100px rgba(0,0,0,.7),0 0 55px rgba(105,183,225,.13);transform-style:preserve-3d}
+    .device::before{content:"";position:absolute;top:18%;left:-3px;width:3px;height:62px;border-radius:3px 0 0 3px;background:linear-gradient(#959a9d,#27292b 34%,#8d9295 53%,#252729)}
+    .device::after{content:"";position:absolute;top:25%;right:-3px;width:3px;height:83px;border-radius:0 3px 3px 0;background:linear-gradient(#93989b,#27292b 36%,#8d9295 57%,#242627)}
+    .device-screen{position:relative;width:100%;height:100%;overflow:hidden;border-radius:calc(clamp(34px,4vw,47px) - 9px);background:#080a10;isolation:isolate}
+    .screen-wallpaper{position:absolute;inset:0;background:radial-gradient(ellipse at 66% 36%,rgba(255,86,179,.9),transparent 26%),radial-gradient(ellipse at 40% 66%,rgba(28,143,255,.95),transparent 32%),radial-gradient(ellipse at 70% 76%,rgba(134,67,255,.85),transparent 25%),linear-gradient(148deg,#071325 5%,#0b1e52 45%,#05050b 100%);transform:scale(1.04)}
+    .screen-wallpaper::before{content:"";position:absolute;inset:-20% -45%;background:linear-gradient(110deg,transparent 36%,rgba(255,255,255,.37) 43%,transparent 51%);transform:rotate(-25deg)}
+    .screen-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:34px 34px;mask-image:linear-gradient(180deg,transparent,black 35%,transparent)}
+    .screen-status{position:absolute;z-index:3;top:18px;left:19px;right:19px;display:flex;justify-content:space-between;color:rgba(255,255,255,.9);font-size:.52rem;font-weight:600}
+    .screen-camera{position:absolute;z-index:4;top:11px;left:50%;width:48px;height:15px;transform:translateX(-50%);border:1px solid rgba(255,255,255,.09);border-radius:20px;background:#030405;box-shadow:inset 0 0 4px #000}
+    .screen-camera::after{content:"";position:absolute;right:6px;top:4px;width:6px;height:6px;border-radius:50%;background:#172d56;box-shadow:0 0 7px #3977ce}
+    .screen-clock{position:absolute;z-index:2;top:26%;left:0;right:0;text-align:center;color:rgba(255,255,255,.96);font-size:clamp(3.2rem,7vw,5.5rem);font-weight:400;letter-spacing:-.075em;line-height:1}
+    .screen-date{position:absolute;z-index:2;top:22%;left:0;right:0;text-align:center;color:rgba(255,255,255,.72);font-size:.58rem;font-weight:500;letter-spacing:.04em}
+    .screen-widget{position:absolute;z-index:2;left:12%;right:12%;bottom:13%;display:flex;justify-content:space-between;gap:8px}
+    .screen-app{width:35px;height:35px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.2);border-radius:12px;background:rgba(255,255,255,.16);backdrop-filter:blur(12px);color:#fff;font-size:.68rem}
+    .screen-app:nth-child(1){background:linear-gradient(145deg,#ff9c65,#f04476)}
+    .screen-app:nth-child(2){background:linear-gradient(145deg,#50c5ff,#3774ed)}
+    .screen-app:nth-child(3){background:linear-gradient(145deg,#6cddbb,#25a88c)}
+    .screen-app:nth-child(4){background:linear-gradient(145deg,#c786ff,#6c5fe8)}
+    .screen-sheen{position:absolute;z-index:5;inset:0;background:linear-gradient(115deg,rgba(255,255,255,.16),transparent 23%,transparent 69%,rgba(255,255,255,.08));pointer-events:none}
+    .hero-chip{position:absolute;z-index:3;display:flex;align-items:center;gap:11px;padding:12px 15px;border:1px solid rgba(255,255,255,.16);border-radius:15px;background:rgba(17,21,26,.66);backdrop-filter:blur(18px);box-shadow:0 18px 45px rgba(0,0,0,.26)}
+    .hero-chip strong{display:block;color:#fff;font-size:.73rem}
+    .hero-chip small{display:block;margin-top:1px;color:#a7a8ae;font-size:.59rem}
+    .chip-icon{width:30px;height:30px;display:grid;place-items:center;border-radius:10px;background:rgba(143,210,255,.13);color:var(--blue)}
+    .chip-icon svg{width:16px;height:16px}
+    .hero-chip--camera{right:-1%;top:22%}
+    .hero-chip--s-pen{left:-5%;bottom:17%}
+    .hero-chip--camera .chip-icon{color:#ffd280;background:rgba(255,210,128,.11)}
+    .hero-scroll{position:absolute;bottom:24px;left:50%;display:flex;align-items:center;gap:10px;transform:translateX(-50%);color:#77777d;font-size:.59rem;letter-spacing:.13em;text-transform:uppercase}
+    .hero-scroll::after{content:"";width:1px;height:24px;background:linear-gradient(#77777d,transparent)}
+
+    .manifesto{position:relative;padding:clamp(105px,15vw,210px) 0;background:var(--paper);color:#101012;text-align:center;overflow:hidden}
+    .manifesto::before{content:"";position:absolute;top:-250px;left:50%;width:650px;height:650px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(circle,rgba(135,199,238,.2),transparent 68%);pointer-events:none}
+    .manifesto .eyebrow{justify-content:center;color:#67676d}
+    .manifesto h2{max-width:970px;margin:26px auto 0;font-size:clamp(2.8rem,7vw,6.7rem);font-weight:600;line-height:.98;letter-spacing:-.058em}
+    .manifesto h2 span{background:linear-gradient(100deg,#111 15%,#66727d 45%,#111 80%);background-clip:text;-webkit-background-clip:text;color:transparent}
+    .manifesto p{max-width:550px;margin:25px auto 0;color:#69696f;font-size:clamp(.9rem,1.15vw,1.02rem);line-height:1.8}
+
+    .story-section{position:relative;background:#000;color:var(--ink)}
+    .story-pin{min-height:100svh;display:grid;grid-template-columns:minmax(320px,.88fr) minmax(400px,1.12fr);align-items:center;gap:4vw;padding-block:92px}
+    .story-copy{position:relative;z-index:2;max-width:500px}
+    .story-copy>.eyebrow{margin-bottom:18px}
+    .story-copy h2{margin:0 0 28px;font-size:clamp(2.3rem,4.1vw,4.2rem);font-weight:600;line-height:1;letter-spacing:-.052em}
+    .story-copy h2 span{color:#8c8c92}
+    .story-beats{position:relative}
+    .story-beat{max-width:430px;padding:20px 0 24px;border-top:1px solid var(--line-dark)}
+    .story-index{display:block;margin-bottom:10px;color:var(--blue);font-size:.63rem;font-weight:700;letter-spacing:.14em}
+    .story-beat h3{margin:0;color:#f5f5f7;font-size:clamp(1.35rem,2.2vw,2.15rem);font-weight:600;line-height:1.12;letter-spacing:-.04em}
+    .story-beat p{max-width:380px;margin:12px 0 0;color:#a1a1a6;font-size:.88rem;line-height:1.7}
+    .story-progress{display:flex;align-items:center;gap:12px;margin-top:21px;color:#7f7f85;font-size:.61rem;letter-spacing:.08em;text-transform:uppercase}
+    .progress-track{width:112px;height:2px;overflow:hidden;background:rgba(255,255,255,.18)}
+    .progress-fill{width:100%;height:100%;background:var(--blue);transform:scaleX(.25);transform-origin:left center}
+    .story-stage{position:relative;min-height:600px;display:grid;place-items:center;perspective:1200px}
+    .story-stage::before{content:"";position:absolute;width:92%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(42,117,171,.17),rgba(42,117,171,.04) 39%,transparent 69%)}
+    .story-orbit{position:absolute;width:80%;aspect-ratio:1;border:1px solid rgba(179,220,255,.12);border-radius:50%;transform:rotateX(68deg) rotateZ(26deg)}
+    .story-device{position:relative;z-index:2;width:clamp(228px,24vw,300px);aspect-ratio:.49;transform:rotateY(-10deg) rotateX(2deg);transform-style:preserve-3d}
+    .story-screen{position:absolute;inset:8px;overflow:hidden;border-radius:36px;background:#090b11}
+    .story-scene{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:22px;color:#fff;opacity:0;transform:scale(1.02);isolation:isolate}
+    .story-scene:first-child{opacity:1;transform:scale(1)}
+    .story-scene::before{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(180deg,transparent 23%,rgba(0,0,0,.74))}
+    .story-scene strong{font-size:1.4rem;line-height:1.1;letter-spacing:-.04em}
+    .story-scene small{margin-top:7px;color:rgba(255,255,255,.75);font-size:.62rem}
+    .scene-display{background:radial-gradient(ellipse at 70% 20%,#b5e9ff,transparent 27%),radial-gradient(ellipse at 35% 48%,#286fc3,transparent 42%),linear-gradient(140deg,#04162d,#10114f 65%,#06060c)}
+    .scene-camera{background-image:linear-gradient(180deg,rgba(0,0,0,.08),rgba(0,0,0,.72)),url('https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=900&q=85');background-size:cover;background-position:center}
+    .scene-pen{background:radial-gradient(ellipse at 60% 22%,rgba(153,222,255,.68),transparent 26%),linear-gradient(140deg,#172650,#090a17 57%,#171029)}
+    .scene-pen::after{content:"Make it\A yours.";position:absolute;top:24%;left:16%;white-space:pre;color:#fff;font-size:2.5rem;font-weight:500;line-height:1.05;letter-spacing:-.06em;transform:rotate(-7deg);text-shadow:0 8px 25px rgba(0,0,0,.45)}
+    .scene-ai{background:radial-gradient(ellipse at 48% 44%,rgba(75,189,255,.8),transparent 19%),radial-gradient(ellipse at 61% 55%,rgba(178,116,255,.55),transparent 33%),linear-gradient(150deg,#060910,#080d19 60%,#121329)}
+    .scene-ai::after{content:"✦";position:absolute;top:26%;left:41%;color:#d9f2ff;font-size:3.2rem;text-shadow:0 0 30px #83d5ff,0 0 70px #806bff}
+    .story-device-camera{position:absolute;z-index:5;top:17px;left:50%;width:48px;height:15px;transform:translateX(-50%);border-radius:20px;background:#020304;border:1px solid rgba(255,255,255,.1)}
+    .story-caption{position:absolute;right:2%;bottom:6%;color:rgba(255,255,255,.5);font-size:.58rem;letter-spacing:.16em;text-transform:uppercase;writing-mode:vertical-rl}
+
+    .bento-section{padding:clamp(90px,11vw,150px) 0;background:var(--paper);color:#111113}
+    .section-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:26px;margin-bottom:46px}
+    .section-heading .eyebrow{color:#707077}
+    .section-heading h2{max-width:700px;margin:16px 0 0;font-size:clamp(2.7rem,5.8vw,5.4rem);font-weight:600;line-height:.96;letter-spacing:-.055em}
+    .section-heading p{max-width:310px;margin:0 0 5px;color:#73737a;font-size:.85rem;line-height:1.7}
+    .bento-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;perspective:1200px}
+    .bento-card{position:relative;min-height:330px;overflow:hidden;border:1px solid rgba(0,0,0,.055);border-radius:24px;background:#e8e8ed;transform-style:preserve-3d;will-change:transform;isolation:isolate}
+    .bento-card::after{content:"";position:absolute;z-index:1;inset:0;border:1px solid rgba(255,255,255,.35);border-radius:inherit;pointer-events:none}
+    .bento-card::before{content:"";position:absolute;z-index:2;inset:0;opacity:0;background:radial-gradient(340px circle at var(--pointer-x,50%) var(--pointer-y,50%),rgba(255,255,255,.17),transparent 65%);transition:opacity .35s ease;pointer-events:none}
+    .bento-card:hover::before{opacity:1}
+    .bento-card--camera{grid-column:span 7;min-height:500px;background:#0d1016;color:#fff}
+    .bento-card--display{grid-column:span 5;min-height:500px;background:linear-gradient(145deg,#dce7ee,#bdcbd5 50%,#a9bac8);color:#111}
+    .bento-card--pen,.bento-card--ai,.bento-card--titanium{grid-column:span 4;min-height:360px}
+    .bento-card--pen{background:linear-gradient(145deg,#121822,#080a0f);color:#fff}
+    .bento-card--ai{background:linear-gradient(150deg,#e4e4f2,#d8def0 58%,#b5c8de);color:#101116}
+    .bento-card--titanium{background:linear-gradient(145deg,#e4e4e7,#c4c6cb 49%,#f3f3f6);color:#111}
+    .bento-inner{position:relative;z-index:3;height:100%;min-height:inherit;display:flex;flex-direction:column;align-items:flex-start;padding:clamp(23px,3.3vw,42px)}
+    .bento-label{display:inline-flex;align-items:center;gap:8px;color:rgba(255,255,255,.64);font-size:.62rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+    .bento-label::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--blue)}
+    .bento-card--display .bento-label,.bento-card--ai .bento-label,.bento-card--titanium .bento-label{color:#60636b}
+    .bento-inner h3{max-width:470px;margin:12px 0 0;font-size:clamp(1.7rem,3.4vw,3.2rem);font-weight:600;line-height:1.02;letter-spacing:-.05em}
+    .bento-inner p{max-width:360px;margin:12px 0 0;color:rgba(255,255,255,.7);font-size:.8rem;line-height:1.7}
+    .bento-card--display .bento-inner p,.bento-card--ai .bento-inner p,.bento-card--titanium .bento-inner p{color:#555b63}
+    .bento-card--camera .bento-inner{justify-content:flex-end}
+    .bento-card--camera .bento-photo{position:absolute;z-index:-2;inset:0;width:100%;height:100%;object-fit:cover;opacity:.58;mix-blend-mode:screen}
+    .bento-card--camera .bento-inner::before{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.04) 12%,rgba(0,0,0,.12) 42%,rgba(0,0,0,.87) 100%)}
+    .camera-orb{position:absolute;top:15%;right:13%;width:190px;aspect-ratio:1;border:1px solid rgba(255,255,255,.28);border-radius:50%;box-shadow:0 0 0 16px rgba(255,255,255,.035),0 0 0 40px rgba(255,255,255,.025),inset 0 0 55px rgba(109,193,255,.2);transform:translateZ(25px)}
+    .camera-orb::before,.camera-orb::after{content:"";position:absolute;inset:20%;border:1px solid rgba(255,255,255,.24);border-radius:50%;box-shadow:inset 0 0 35px rgba(80,171,255,.22)}
+    .camera-orb::after{inset:39%;background:radial-gradient(circle,#101d3b 0,#030509 68%);border-color:rgba(255,255,255,.34)}
+    .display-art{position:absolute;right:8%;bottom:-8%;width:60%;height:58%;overflow:hidden;border:1px solid rgba(255,255,255,.68);border-radius:27px 27px 0 0;background:radial-gradient(ellipse at 70% 35%,#f7faff 0,transparent 29%),radial-gradient(ellipse at 38% 75%,#89cbff 0,transparent 34%),linear-gradient(145deg,#e5eef5,#8796d6 56%,#25235e);box-shadow:0 30px 80px rgba(32,55,80,.18);transform:rotate(-8deg) translateZ(20px)}
+    .display-art::before{content:"";position:absolute;inset:-20% 25%;border-radius:50%;border:18px solid rgba(255,255,255,.35);filter:blur(2px);transform:rotate(24deg)}
+    .display-art::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,.5),transparent 28%,transparent 72%,rgba(255,255,255,.15))}
+    .pen-art{position:absolute;right:13%;bottom:12%;width:8px;height:180px;border-radius:999px;background:linear-gradient(90deg,#a1acbd,#f5f7ff 48%,#69748a);box-shadow:0 15px 38px rgba(0,0,0,.4);transform:rotate(37deg) translateZ(25px)}
+    .pen-art::before{content:"";position:absolute;top:-11px;left:1px;width:6px;height:13px;border-radius:3px 3px 0 0;background:#d7e5ff}
+    .pen-scribble{position:absolute;top:38%;left:16%;color:#9bdcff;font-family:Georgia,serif;font-size:3.5rem;font-style:italic;letter-spacing:-.07em;transform:rotate(-11deg) translateZ(18px)}
+    .ai-art{position:absolute;right:10%;bottom:7%;width:170px;aspect-ratio:1;display:grid;place-items:center;border:1px solid rgba(96,116,148,.3);border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.7),rgba(187,213,247,.34) 40%,transparent 70%);box-shadow:0 0 55px rgba(113,155,220,.28);transform:translateZ(20px)}
+    .ai-art::before,.ai-art::after{content:"";position:absolute;inset:15%;border:1px solid rgba(86,112,158,.38);border-radius:50%;transform:rotateX(65deg) rotateZ(30deg)}
+    .ai-art::after{inset:28%;transform:rotateY(65deg) rotateZ(-25deg)}
+    .ai-spark{color:#627ee8;font-size:2.8rem;text-shadow:0 0 25px rgba(106,163,255,.7)}
+    .titanium-swatch{position:absolute;right:12%;bottom:8%;width:150px;height:218px;border:1px solid rgba(255,255,255,.78);border-radius:24px;background:linear-gradient(115deg,#f6f6f8 0,#c4c7cb 13%,#f7f7f9 26%,#9da2a8 51%,#e6e7e9 70%,#acb0b5 100%);box-shadow:18px 27px 45px rgba(0,0,0,.15);transform:rotate(15deg) translateZ(20px)}
+    .titanium-swatch::before{content:"";position:absolute;inset:7px;border:1px solid rgba(0,0,0,.14);border-radius:19px}
+    .titanium-lens{position:absolute;top:22px;left:20px;width:37px;height:37px;border:4px solid #9ba0a6;border-radius:50%;background:radial-gradient(circle at 36% 36%,#56738a,#10151c 56%,#030405 62%)}
+    .bento-card--pen .bento-inner,.bento-card--ai .bento-inner,.bento-card--titanium .bento-inner{padding-bottom:165px}
+    .bento-card--pen .pen-art,.bento-card--ai .ai-art,.bento-card--titanium .titanium-swatch{pointer-events:none}
+    .bento-footnote{margin-top:auto;padding-top:26px;color:#75757b;font-size:.66rem}
+
+    .closing{position:relative;padding:clamp(100px,15vw,200px) 0;background:#070708;color:#fff;text-align:center;overflow:hidden}
+    .closing::before{content:"";position:absolute;left:50%;top:3%;width:min(900px,90vw);height:550px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse,rgba(56,133,184,.17),transparent 67%);pointer-events:none}
+    .closing .eyebrow{justify-content:center}
+    .closing h2{position:relative;max-width:940px;margin:22px auto 0;font-size:clamp(3rem,8vw,7.4rem);font-weight:600;line-height:.94;letter-spacing:-.058em}
+    .closing h2 span{background:linear-gradient(100deg,#fff 16%,#b2e6ff 54%,#d2c5ff 92%);background-clip:text;-webkit-background-clip:text;color:transparent}
+    .closing p{max-width:480px;margin:24px auto 0;color:#a1a1a6;font-size:.92rem;line-height:1.75}
+    .closing .button{margin-top:29px}
+    .buy-section{padding:0 0 108px;background:#070708;color:#fff}
+    .buy-card{position:relative;display:grid;grid-template-columns:1fr auto;align-items:center;gap:30px;padding:clamp(25px,5vw,56px);border:1px solid rgba(255,255,255,.15);border-radius:28px;background:linear-gradient(120deg,rgba(255,255,255,.075),rgba(255,255,255,.025));box-shadow:0 25px 100px rgba(0,0,0,.25);overflow:hidden}
+    .buy-card::before{content:"";position:absolute;right:-7%;top:-85%;width:420px;height:420px;border-radius:50%;background:radial-gradient(circle,rgba(102,192,244,.18),transparent 70%);pointer-events:none}
+    .buy-copy,.buy-action{position:relative;z-index:1}
+    .buy-copy .eyebrow{color:#b6b6bd}
+    .buy-copy h2{margin:12px 0 0;font-size:clamp(1.7rem,3.4vw,3.15rem);font-weight:600;line-height:1.05;letter-spacing:-.045em}
+    .buy-copy p{margin:12px 0 0;color:#a1a1a6;font-size:.8rem}
+    .buy-action{text-align:right}
+    .buy-price{display:block;margin-bottom:14px;font-size:1.36rem;font-weight:700;letter-spacing:-.04em}
+    .buy-price del{margin-left:6px;color:#8b8b91;font-size:.78rem;font-weight:500}
+    .buy-action small{display:block;margin-top:10px;color:#89898f;font-size:.61rem}
+    .footer{padding:24px 0 34px;border-top:1px solid rgba(255,255,255,.1);background:#070708;color:#8a8a90}
+    .footer-inner{display:flex;align-items:center;justify-content:space-between;gap:18px;font-size:.62rem}
+    .footer-note{max-width:580px;text-align:right;line-height:1.6}
+    .toast{position:fixed;z-index:1500;left:50%;bottom:26px;max-width:calc(100% - 36px);padding:13px 18px;border:1px solid rgba(255,255,255,.16);border-radius:999px;background:rgba(25,27,31,.88);backdrop-filter:blur(18px);color:#fff;font-size:.75rem;box-shadow:0 16px 50px rgba(0,0,0,.38);opacity:0;pointer-events:none;transform:translate(-50%,16px);transition:opacity .35s var(--ease-apple),transform .5s var(--ease-apple)}
+    .toast.is-visible{opacity:1;transform:translate(-50%,0)}
+    .reveal,.hero-line,.hero-visual,.story-device,.story-scene,.progress-fill{will-change:transform,opacity}
+    .motion-ready .hero-line{transform:translateY(115%)}
+    .motion-ready .hero-visual{opacity:0;transform:scale(1.08)}
+    .motion-ready .reveal{opacity:0;transform:translateY(24px)}
+    .focus-ring:focus-visible,.button:focus-visible,.nav-links a:focus-visible,.bag-link:focus-visible{outline:2px solid var(--blue);outline-offset:4px}
+
+    @media(min-width:960px){
+      .motion-ready .story-copy{min-height:405px}
+      .motion-ready .story-beats{position:absolute;inset:0}
+      .motion-ready .story-beat{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;max-width:440px;opacity:0}
+      .motion-ready .story-beat:first-child{opacity:1}
+    }
+    @media(max-width:1050px){
+      .hero{grid-template-columns:minmax(0,.95fr) minmax(340px,1.05fr)}
+      .hero-visual{min-height:550px}
+      .hero-chip--camera{right:-5%}
+      .hero-chip--s-pen{left:-2%}
+      .story-pin{grid-template-columns:minmax(280px,.9fr) minmax(330px,1.1fr);gap:20px}
+      .story-stage{min-height:520px}
+      .bento-card--pen,.bento-card--ai,.bento-card--titanium{grid-column:span 4}
+    }
+    @media(max-width:900px){
+      :root{--page-gutter:28px}
+      .nav-links{gap:18px}
+      .hero{min-height:auto;grid-template-columns:1fr;padding-top:72px;padding-bottom:70px}
+      .hero-copy{max-width:720px}
+      .hero h1{font-size:clamp(4.1rem,11vw,7.2rem)}
+      .hero-visual{min-height:580px;margin-top:-4px}
+      .hero-chip--camera{right:7%}
+      .hero-chip--s-pen{left:7%}
+      .hero-scroll{display:none}
+      .story-pin{min-height:auto;grid-template-columns:1fr;padding-block:100px 80px}
+      .story-copy{max-width:720px}
+      .story-copy h2{max-width:630px}
+      .story-beats{display:grid;grid-template-columns:1fr 1fr;gap:0 25px}
+      .story-beat{max-width:none}
+      .story-stage{min-height:530px;order:-1;margin-bottom:30px}
+      .story-caption{right:6%;bottom:9%}
+      .bento-card--camera{grid-column:span 7}
+      .bento-card--display{grid-column:span 5}
+      .bento-card--pen,.bento-card--ai,.bento-card--titanium{grid-column:span 4}
+    }
+    @media(max-width:680px){
+      :root{--page-gutter:21px}
+      html{scroll-padding-top:74px}
+      .topline{height:31px;font-size:.58rem}
+      .nav-inner{height:60px}
+      .nav-links{position:absolute;top:60px;left:0;right:0;display:none;align-items:stretch;gap:0;padding:10px var(--page-gutter) 16px;border-bottom:1px solid var(--line-dark);background:rgba(0,0,0,.94);backdrop-filter:blur(22px)}
+      .nav-links.is-open{display:flex;flex-direction:column}
+      .nav-links a{padding:13px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+      .nav-links a:last-child{border:0}
+      .menu-toggle{display:grid}
+      .nav-cta{display:none}
+      .hero{padding-top:58px;padding-bottom:40px;gap:0}
+      .hero-copy .eyebrow{margin-bottom:18px}
+      .hero h1{font-size:clamp(3.45rem,14.2vw,5.1rem);line-height:.95}
+      .hero-description{margin-top:22px;font-size:.9rem}
+      .hero-actions{margin-top:25px;gap:9px}
+      .button{min-height:47px;padding-inline:17px;font-size:.72rem}
+      .hero-footnote{font-size:.61rem}
+      .hero-visual{min-height:470px;margin-top:-4px;overflow:hidden}
+      .hero-halo{width:92%}
+      .hero-ring{width:88%}
+      .device{width:clamp(205px,58vw,255px)}
+      .hero-chip{padding:9px 11px;gap:8px}
+      .hero-chip--camera{right:1%;top:18%}
+      .hero-chip--s-pen{left:0%;bottom:13%}
+      .hero-chip strong{font-size:.64rem}
+      .hero-chip small{font-size:.54rem}
+      .chip-icon{width:27px;height:27px}
+      .manifesto{padding-block:105px}
+      .manifesto h2{font-size:clamp(2.65rem,11vw,4.5rem)}
+      .manifesto p{font-size:.88rem}
+      .story-pin{padding-block:74px 68px;gap:0}
+      .story-stage{min-height:430px;margin:0 -8px 13px}
+      .story-device{width:clamp(205px,58vw,250px)}
+      .story-copy h2{font-size:2.65rem;margin-bottom:18px}
+      .story-beats{grid-template-columns:1fr;gap:0}
+      .story-beat{padding:19px 0}
+      .story-beat h3{font-size:1.6rem}
+      .story-beat p{font-size:.82rem}
+      .story-progress{margin-top:12px}
+      .section-heading{display:block;margin-bottom:28px}
+      .section-heading h2{font-size:clamp(2.7rem,11vw,4.3rem)}
+      .section-heading p{margin-top:14px;font-size:.8rem}
+      .bento-section{padding-block:85px}
+      .bento-grid{grid-template-columns:1fr;gap:12px}
+      .bento-card,.bento-card--camera,.bento-card--display,.bento-card--pen,.bento-card--ai,.bento-card--titanium{grid-column:1;min-height:340px;border-radius:20px}
+      .bento-card--camera,.bento-card--display{min-height:430px}
+      .bento-card--pen,.bento-card--ai,.bento-card--titanium{min-height:330px}
+      .bento-inner{padding:25px}
+      .bento-inner h3{font-size:2.15rem}
+      .bento-inner p{font-size:.78rem}
+      .camera-orb{width:150px;right:8%;top:13%}
+      .display-art{width:64%;height:56%}
+      .pen-art{height:148px}
+      .ai-art{width:142px}
+      .titanium-swatch{width:125px;height:185px}
+      .closing{padding-block:105px}
+      .closing h2{font-size:clamp(3.15rem,13vw,5.3rem)}
+      .closing p{font-size:.86rem}
+      .buy-section{padding-bottom:68px}
+      .buy-card{grid-template-columns:1fr;gap:23px;border-radius:22px}
+      .buy-action{text-align:left}
+      .buy-action .button{width:100%}
+      .footer-inner{align-items:flex-start;flex-direction:column}
+      .footer-note{text-align:left}
+      .toast{bottom:18px;border-radius:15px;text-align:center}
+    }
+    @media(prefers-reduced-motion:reduce){
+      html{scroll-behavior:auto}
+      *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+      .reveal{opacity:1!important;transform:none!important}
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="topline">Complimentary Dhaka delivery on orders over ৳10,000 <a href="#buy">Explore <span aria-hidden="true">↗</span></a></div>
+
+  <header class="site-nav">
+    <div class="nav-inner page-width mx-auto max-w-7xl">
+      <a class="brand" href="#top" aria-label="NexaTech home">
+        <span class="brand-mark" aria-hidden="true">N</span>
+        <span class="brand-name">NexaTech<small>Technology, considered.</small></span>
+      </a>
+      <nav class="nav-links" id="primary-navigation" aria-label="Main navigation">
+        <a href="#story">The experience</a>
+        <a href="#features">Features</a>
+        <a href="#details">Details</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="bag-link" href="#buy" aria-label="Shopping bag, 0 items">Bag <span class="bag-count" data-bag-count aria-live="polite">0</span></a>
+        <a class="nav-cta" href="#buy" data-magnetic>Shop Galaxy S24 Ultra</a>
+        <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-navigation" aria-label="Open menu" data-menu-toggle>
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 8h16M4 16h16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero page-width mx-auto max-w-7xl" id="top" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="dot" aria-hidden="true"></span> Galaxy S24 Ultra <span aria-hidden="true">·</span> Titanium Gray</div>
+        <h1 id="hero-title">
+          <span class="word-mask"><span class="hero-line">Make room</span></span>
+          <span class="word-mask"><span class="hero-line gradient-text">for more.</span></span>
+        </h1>
+        <p class="hero-description">A vivid canvas for work, ideas, and the moments between. Meet a phone designed to keep up with the way you think.</p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="#buy" data-magnetic>Explore Galaxy S24 Ultra <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h13m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          <a class="button button-secondary" href="#story">Discover the story</a>
+        </div>
+        <div class="hero-footnote"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>12-month local warranty · Delivery across Dhaka</div>
+      </div>
+
+      <div class="hero-visual" aria-label="Abstract 3D product visualization of a Galaxy S24 Ultra">
+        <div class="hero-halo" aria-hidden="true"></div>
+        <div class="hero-ring" aria-hidden="true"></div>
+        <div class="hero-device-wrap">
+          <div class="device" aria-hidden="true">
+            <div class="device-screen">
+              <div class="screen-wallpaper"></div><div class="screen-grid"></div>
+              <div class="screen-status"><span>9:41</span><span>● 5G &nbsp; ▰</span></div>
+              <div class="screen-camera"></div>
+              <div class="screen-date">Friday, March 21</div>
+              <div class="screen-clock">09:41</div>
+              <div class="screen-widget"><span class="screen-app">✦</span><span class="screen-app">◉</span><span class="screen-app">▣</span><span class="screen-app">♪</span></div>
+              <div class="screen-sheen"></div>
+            </div>
+          </div>
+        </div>
+        <div class="hero-chip hero-chip--camera" aria-hidden="true"><span class="chip-icon"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.5"/><path d="M12 2v2M22 12h-2" stroke="currentColor" stroke-width="1.5"/></svg></span><span><strong>200 MP camera</strong><small>Details, beautifully resolved</small></span></div>
+        <div class="hero-chip hero-chip--s-pen" aria-hidden="true"><span class="chip-icon"><svg viewBox="0 0 24 24" fill="none"><path d="m4 16.5-.8 4.3 4.3-.8L19 8.5 15.5 5 4 16.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="m13.8 6.7 3.5 3.5" stroke="currentColor" stroke-width="1.5"/></svg></span><span><strong>Built-in S Pen</strong><small>Thoughts, without the pause</small></span></div>
+        <div class="hero-scroll" aria-hidden="true">Scroll to explore</div>
+      </div>
+    </section>
+
+    <section class="manifesto" id="details" aria-labelledby="manifesto-title">
+      <div class="page-width mx-auto max-w-7xl reveal">
+        <div class="eyebrow"><span class="dot" aria-hidden="true"></span> A new kind of everyday</div>
+        <h2 id="manifesto-title"><span>Thoughtfully made for everything you haven't imagined yet.</span></h2>
+        <p>Precision in your hand. Possibility on your screen. A little more room to make the day your own.</p>
+      </div>
+    </section>
+
+    <section class="story-section" id="story" aria-label="Galaxy S24 Ultra product story">
+      <div class="story-pin page-width mx-auto max-w-7xl">
+        <div class="story-copy">
+          <div class="eyebrow"><span class="dot" aria-hidden="true"></span> One device. Four new perspectives.</div>
+          <h2>Every detail, <span>in its element.</span></h2>
+          <div class="story-beats" data-story-beats>
+            <article class="story-beat">
+              <span class="story-index">01 — THE DISPLAY</span>
+              <h3>A wider view of what's possible.</h3>
+              <p>Rich, vivid detail meets a beautifully responsive canvas—made for reading, creating, and getting lost in the moment.</p>
+            </article>
+            <article class="story-beat">
+              <span class="story-index">02 — NIGHTOGRAPHY</span>
+              <h3>Let the low light in.</h3>
+              <p>Bring more clarity to the atmosphere. Capture the quiet glow, the unexpected scene, the feeling you want to remember.</p>
+            </article>
+            <article class="story-beat">
+              <span class="story-index">03 — BUILT-IN S PEN</span>
+              <h3>Ideas move at your speed.</h3>
+              <p>Sketch, circle, write, refine. A precise pen is ready when a thought is too good to leave for later.</p>
+            </article>
+            <article class="story-beat">
+              <span class="story-index">04 — GALAXY AI</span>
+              <h3>A little less searching. A little more doing.</h3>
+              <p>Thoughtful AI experiences help you find, shape, and share what matters—without getting in the way.</p>
+            </article>
+          </div>
+          <div class="story-progress" aria-hidden="true"><span>01</span><span class="progress-track"><span class="progress-fill" data-story-progress></span></span><span>04</span><span>Scroll to move through the story</span></div>
+        </div>
+        <div class="story-stage" aria-hidden="true">
+          <div class="story-orbit"></div>
+          <div class="device story-device" data-story-device>
+            <div class="device-screen story-screen">
+              <div class="story-scene scene-display" data-story-scene><strong>More room<br>to see.</strong><small>Dynamic AMOLED 2X</small></div>
+              <div class="story-scene scene-camera" data-story-scene><strong>Keep the<br>feeling.</strong><small>Nightography, reimagined</small></div>
+              <div class="story-scene scene-pen" data-story-scene><strong>Make it<br>yours.</strong><small>Built-in S Pen</small></div>
+              <div class="story-scene scene-ai" data-story-scene><strong>Find your<br>flow.</strong><small>Galaxy AI experiences</small></div>
+              <div class="story-device-camera"></div>
+            </div>
+          </div>
+          <span class="story-caption">Galaxy S24 Ultra · NexaTech</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="bento-section" id="features" aria-labelledby="features-title">
+      <div class="page-width mx-auto max-w-7xl">
+        <div class="section-heading reveal">
+          <div><div class="eyebrow"><span class="dot" aria-hidden="true"></span> The details that add up</div><h2 id="features-title">Capability, with a point of view.</h2></div>
+          <p>Small moments. Serious capability. Every feature has a reason to be here.</p>
+        </div>
+        <div class="bento-grid">
+          <article class="bento-card bento-card--camera" data-tilt>
+            <img class="bento-photo" src="https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=1600&q=90" alt="Smartphone product reference image" loading="lazy" onerror="this.style.display='none'">
+            <div class="camera-orb" aria-hidden="true"></div>
+            <div class="bento-inner"><span class="bento-label">Pro camera system</span><h3>Zoom into the feeling.</h3><p>200 MP detail. Flexible framing. A camera system that makes the in-between worth keeping.</p></div>
+          </article>
+          <article class="bento-card bento-card--display" data-tilt>
+            <div class="display-art" aria-hidden="true"></div>
+            <div class="bento-inner"><span class="bento-label">Dynamic AMOLED 2X</span><h3>Color with a little more life.</h3><p>Deep contrast and vivid detail, tuned for bright days and late-night unwinding.</p></div>
+          </article>
+          <article class="bento-card bento-card--pen" data-tilt>
+            <div class="pen-art" aria-hidden="true"></div><div class="pen-scribble" aria-hidden="true">&nbsp;idea</div>
+            <div class="bento-inner"><span class="bento-label">Built-in S Pen</span><h3>Thoughts, meet paper.</h3><p>Make a mark, make a plan, make the idea real.</p></div>
+          </article>
+          <article class="bento-card bento-card--ai" data-tilt>
+            <div class="ai-art" aria-hidden="true"><span class="ai-spark">✦</span></div>
+            <div class="bento-inner"><span class="bento-label">Galaxy AI</span><h3>More flow. Less friction.</h3><p>Useful intelligence that helps you move from curious to capable.</p></div>
+          </article>
+          <article class="bento-card bento-card--titanium" data-tilt>
+            <div class="titanium-swatch" aria-hidden="true"><span class="titanium-lens"></span></div>
+            <div class="bento-inner"><span class="bento-label">Titanium Gray</span><h3>Quietly unmistakable.</h3><p>A confident finish with a considered, edge-to-edge presence.</p></div>
+          </article>
+        </div>
+        <p class="bento-footnote">Visuals are illustrative showcase artwork. Product availability and specifications should be confirmed at checkout.</p>
+      </div>
+    </section>
+
+    <section class="closing" aria-labelledby="closing-title">
+      <div class="page-width mx-auto max-w-7xl reveal">
+        <div class="eyebrow"><span class="dot" aria-hidden="true"></span> Meet your next point of view</div>
+        <h2 id="closing-title">Make the <span>everyday</span> extraordinary.</h2>
+        <p>One considered device. A hundred little ways to make it yours.</p>
+        <a href="#buy" class="button button-primary" data-magnetic>Find your Galaxy S24 Ultra <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h13m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+      </div>
+    </section>
+
+    <section class="buy-section" id="buy" aria-labelledby="buy-title">
+      <div class="buy-card page-width mx-auto max-w-7xl reveal">
+        <div class="buy-copy"><div class="eyebrow"><span class="dot" aria-hidden="true"></span> NexaTech · Dhaka</div><h2 id="buy-title">Galaxy S24 Ultra<br>Titanium Gray · 256 GB</h2><p>Includes 12-month local warranty. Complimentary Dhaka delivery over ৳10,000.</p></div>
+        <div class="buy-action"><span class="buy-price">৳139,900 <del>৳144,900</del></span><button class="button button-primary" type="button" data-add-to-bag>Add to bag <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 8h14l1 13H4L5 8Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M9 9V6a3 3 0 0 1 6 0v3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button><small>Showcase concept · sample catalog price</small></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer"><div class="footer-inner page-width mx-auto max-w-7xl"><a class="brand" href="#top"><span class="brand-mark" aria-hidden="true">N</span><span class="brand-name">NexaTech<small>Technology, considered.</small></span></a><span class="footer-note">A visual product-showcase concept. The demo bag is local to this page and does not place an order. © 2026 NexaTech Retail.</span></div></footer>
+  <div class="toast" role="status" aria-live="polite" data-toast></div>
+
+  <script>
+    (() => {
+      'use strict';
+      const init = () => {
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const gsapReady = !!(window.gsap && window.ScrollTrigger);
+      const menuButton = document.querySelector('[data-menu-toggle]');
+      const nav = document.querySelector('#primary-navigation');
+
+      if (menuButton && nav) {
+        menuButton.addEventListener('click', () => {
+          const open = menuButton.getAttribute('aria-expanded') !== 'true';
+          menuButton.setAttribute('aria-expanded', String(open));
+          menuButton.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+          nav.classList.toggle('is-open', open);
+        });
+        nav.querySelectorAll('a').forEach((link) => link.addEventListener('click', () => {
+          nav.classList.remove('is-open');
+          menuButton.setAttribute('aria-expanded', 'false');
+          menuButton.setAttribute('aria-label', 'Open menu');
+        }));
+        document.addEventListener('keydown', (event) => {
+          if (event.key === 'Escape') {
+            nav.classList.remove('is-open');
+            menuButton.setAttribute('aria-expanded', 'false');
+            menuButton.setAttribute('aria-label', 'Open menu');
+          }
+        });
+      }
+
+      let bagCount = 0;
+      let toastTimer = 0;
+      const toast = document.querySelector('[data-toast]');
+      const countNodes = document.querySelectorAll('[data-bag-count]');
+      const addButton = document.querySelector('[data-add-to-bag]');
+      addButton?.addEventListener('click', () => {
+        bagCount += 1;
+        countNodes.forEach((node) => { node.textContent = String(bagCount); });
+        document.querySelector('.bag-link')?.setAttribute('aria-label', `Shopping bag, ${bagCount} item${bagCount === 1 ? '' : 's'}`);
+        if (toast) {
+          toast.textContent = 'Added to your showcase bag. Connect checkout to place a real order.';
+          toast.classList.add('is-visible');
+          window.clearTimeout(toastTimer);
+          toastTimer = window.setTimeout(() => toast.classList.remove('is-visible'), 3200);
+        }
+      });
+
+      if (reduceMotion || !gsapReady) return;
+
+      const { gsap, ScrollTrigger } = window;
+      gsap.registerPlugin(ScrollTrigger);
+      document.documentElement.classList.add('motion-ready');
+
+      try {
+        if (window.Lenis) {
+          const lenis = new window.Lenis({
+            duration: 1.12,
+            easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+            smoothWheel: true,
+            wheelMultiplier: 0.92,
+            anchors: true
+          });
+          lenis.on('scroll', ScrollTrigger.update);
+          gsap.ticker.add((time) => lenis.raf(time * 1000));
+          gsap.ticker.lagSmoothing(0);
+        }
+
+        const entrance = gsap.timeline({ defaults: { ease: 'power4.out' } });
+        entrance.fromTo('.hero-line', { yPercent: 115 }, { yPercent: 0, duration: 1.12, stagger: 0.12 }, 0.08)
+          .fromTo('.hero-description', { y: 18, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.8 }, 0.44)
+          .fromTo('.hero-actions .button', { y: 16, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.72, stagger: 0.1 }, 0.58)
+          .fromTo('.hero-footnote', { y: 12, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.65 }, 0.78)
+          .fromTo('.hero-visual', { scale: 1.08, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: 1.45, ease: 'power3.out' }, 0.05)
+          .fromTo('.hero-chip', { y: 12, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.72, stagger: 0.12 }, 0.68);
+
+        gsap.utils.toArray('.reveal').forEach((element) => {
+          gsap.fromTo(element, { y: 24, autoAlpha: 0 }, {
+            y: 0,
+            autoAlpha: 1,
+            duration: 0.9,
+            ease: 'power3.out',
+            scrollTrigger: { trigger: element, start: 'top 86%', toggleActions: 'play none none reverse' }
+          });
+        });
+
+        const media = gsap.matchMedia();
+        media.add('(min-width: 960px) and (prefers-reduced-motion: no-preference)', () => {
+          const beats = gsap.utils.toArray('[data-story-beats] .story-beat');
+          const scenes = gsap.utils.toArray('[data-story-scene]');
+          const device = document.querySelector('[data-story-device]');
+          const progress = document.querySelector('[data-story-progress]');
+          if (beats.length < 2 || scenes.length !== beats.length || !device) return;
+
+          gsap.set(beats, { autoAlpha: 0, y: 22 });
+          gsap.set(beats[0], { autoAlpha: 1, y: 0 });
+          gsap.set(scenes, { autoAlpha: 0, scale: 1.035 });
+          gsap.set(scenes[0], { autoAlpha: 1, scale: 1 });
+          if (progress) gsap.set(progress, { scaleX: 0 });
+
+          const story = gsap.timeline({
+            defaults: { ease: 'power1.inOut' },
+            scrollTrigger: {
+              trigger: '.story-section',
+              start: 'top top',
+              end: '+=3000',
+              scrub: 1,
+              pin: '.story-pin',
+              anticipatePin: 1,
+              invalidateOnRefresh: true
+            }
+          });
+
+          for (let index = 1; index < beats.length; index += 1) {
+            const at = index;
+            story.to(beats[index - 1], { autoAlpha: 0, y: -18, duration: 0.22 }, at)
+              .to(beats[index], { autoAlpha: 1, y: 0, duration: 0.28, ease: 'power2.out' }, at + 0.1)
+              .to(scenes[index - 1], { autoAlpha: 0, scale: 0.98, duration: 0.2 }, at)
+              .to(scenes[index], { autoAlpha: 1, scale: 1, duration: 0.28, ease: 'power2.out' }, at + 0.1)
+              .to(device, { scale: index % 2 ? 0.97 : 1.04, rotationY: index % 2 ? 7 : -8, rotationX: index % 2 ? -2 : 3, duration: 0.8 }, at - 0.25);
+            if (progress) story.to(progress, { scaleX: index / (beats.length - 1), duration: 0.28, ease: 'none' }, at + 0.1);
+          }
+
+          return () => story.scrollTrigger?.kill();
+        });
+
+        if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+          gsap.utils.toArray('[data-tilt]').forEach((card) => {
+            const rotateX = gsap.quickTo(card, 'rotationX', { duration: 0.55, ease: 'power3.out' });
+            const rotateY = gsap.quickTo(card, 'rotationY', { duration: 0.55, ease: 'power3.out' });
+            card.addEventListener('pointermove', (event) => {
+              const bounds = card.getBoundingClientRect();
+              const x = (event.clientX - bounds.left) / bounds.width - 0.5;
+              const y = (event.clientY - bounds.top) / bounds.height - 0.5;
+              card.style.setProperty('--pointer-x', `${(x + 0.5) * 100}%`);
+              card.style.setProperty('--pointer-y', `${(y + 0.5) * 100}%`);
+              rotateX(-y * 4.5);
+              rotateY(x * 5.5);
+            });
+            card.addEventListener('pointerleave', () => {
+              gsap.to(card, { rotationX: 0, rotationY: 0, duration: 0.75, ease: 'elastic.out(1,0.42)' });
+            });
+          });
+
+          document.querySelectorAll('[data-magnetic]').forEach((button) => {
+            const moveX = gsap.quickTo(button, 'x', { duration: 0.55, ease: 'power3.out' });
+            const moveY = gsap.quickTo(button, 'y', { duration: 0.55, ease: 'power3.out' });
+            button.addEventListener('pointermove', (event) => {
+              const rect = button.getBoundingClientRect();
+              moveX((event.clientX - rect.left - rect.width / 2) * 0.12);
+              moveY((event.clientY - rect.top - rect.height / 2) * 0.18);
+            });
+            button.addEventListener('pointerleave', () => {
+              gsap.to(button, { x: 0, y: 0, duration: 0.8, ease: 'elastic.out(1,0.38)' });
+            });
+          });
+        }
+
+        window.addEventListener('load', () => ScrollTrigger.refresh(), { once: true });
+      } catch (error) {
+        document.documentElement.classList.remove('motion-ready');
+        console.warn('Motion enhancement skipped; the page remains available.', error);
+      }
+      };
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init, { once: true });
+      } else {
+        init();
+      }
+    })();
+  </script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a683ae202c46605e',t:'MTc5Njk4MzYyMw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a683ae202c46605e',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+</body>
+</html>
