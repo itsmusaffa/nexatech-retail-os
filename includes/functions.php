@@ -86,6 +86,24 @@ function redirect(string $path): void
     exit;
 }
 
+function normalize_taka_mojibake(string $value): string
+{
+    $taka = "\u{09F3}";
+    // Recover the Taka glyph when legacy SQL imports decoded its UTF-8 bytes as Latin-1/Windows-1252.
+    $brokenForms = [
+        "\u{00C3}\u{00A0}\u{00C2}\u{00A7}\u{00C2}\u{00B3}",
+        "\u{00E0}\u{00A7}\u{00B3}",
+        "\u{00E0}\u{00A7}",
+    ];
+    return str_replace($brokenForms, $taka, $value);
+}
+
+function normalize_currency_symbol(string $symbol): string
+{
+    $symbol = trim(normalize_taka_mojibake($symbol));
+    return $symbol !== '' ? $symbol : "\u{09F3}";
+}
+
 function setting(string $key, string $default = ''): string
 {
     $all = $GLOBALS['_site_settings_cache'] ?? null;
@@ -97,7 +115,8 @@ function setting(string $key, string $default = ''): string
         }
         $GLOBALS['_site_settings_cache'] = $all;
     }
-    return array_key_exists($key, $all) ? (string)$all[$key] : $default;
+    $value = array_key_exists($key, $all) ? (string)$all[$key] : $default;
+    return $key === 'currency_symbol' ? normalize_currency_symbol($value) : normalize_taka_mojibake($value);
 }
 
 function save_setting(string $key, string $value, string $group): void

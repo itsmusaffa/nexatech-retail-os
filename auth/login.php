@@ -71,7 +71,6 @@ if (!preg_match('/^#[0-9a-fA-F]{6}$/', $accent)) { $accent = '#B58A52'; }
       <label>Password<span class="password-input"><input type="password" name="password" required autocomplete="current-password" maxlength="120"><button type="button" data-password-toggle>Show</button></span></label>
       <button type="submit" class="button button-primary button-wide">Sign in securely <span aria-hidden="true">↗</span></button>
     </form>
-    <button class="button button-demo button-wide" type="button" data-demo-fill data-email="admin@nexatech.com" data-password="Admin@1234">One-Click Fill Admin Demo</button>
-    <p class="demo-note">Demo access is intended for local evaluation. Change the password before deployment.</p>
+    <p class="demo-note">For security, administrator credentials are not autofilled here. Change the seeded demo password before making this workspace public.</p>
   </div><div class="login-bottom"><span>Protected session · Secure cookie</span><span><?= e(date('Y')) ?> · <?= e(setting('store_name', 'NexaTech')) ?></span></div></main>
 </body></html>

@@ -211,14 +211,6 @@
     input.type = visible ? 'password' : 'text';
     button.textContent = visible ? 'Show' : 'Hide';
   }));
-  document.querySelectorAll('[data-demo-fill]').forEach((button) => button.addEventListener('click', () => {
-    const email = document.querySelector('input[name="email"]');
-    const password = document.querySelector('input[name="password"]');
-    if (email) email.value = button.dataset.email || '';
-    if (password) password.value = button.dataset.password || '';
-    password?.focus();
-  }));
-
   // Dashboard custom ranges and safe product image previews.
   const rangeSelect = document.querySelector('[data-range-select]');
   const customDates = document.querySelector('[data-custom-dates]');

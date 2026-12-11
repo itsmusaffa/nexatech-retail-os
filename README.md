@@ -11,13 +11,16 @@ A cohesive PHP 8 + MySQL retail ERP and storefront build for a Bangladesh techno
 
 ## Install
 
-1. Create/import the database with a MySQL account that has database creation privileges:
+1. Create an empty database using your hosting panel or a privileged MySQL account. The schema file does not run `CREATE DATABASE` or `USE`, so it also works with shared-hosting database users that are restricted to one pre-created database. Every table explicitly uses `utf8mb4` to preserve Bengali text and currency symbols. For a local MySQL server:
 
    ```sh
-   mysql -u root -p < database.sql
+   mysql -u root -p -e "CREATE DATABASE nexatech_retail_os CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+   mysql -u root -p nexatech_retail_os < database.sql
    ```
 
-2. Configure the connection using environment variables, or adjust the development defaults in `config/db.php`:
+   On shared hosting, select the new database in phpMyAdmin and import `database.sql` once into that empty database. Do not import this demo seed over an existing store database.
+
+2. Configure the connection using environment variables, or replace the development defaults in `config/db.php` with the database host, name, user, and password supplied by your host:
 
    ```text
    DB_HOST=127.0.0.1
@@ -34,9 +37,11 @@ A cohesive PHP 8 + MySQL retail ERP and storefront build for a Bangladesh techno
 
 5. Browse to `/auth/login.php`.
 
-   **Demo administrator:** `admin@nexatech.com` / `Admin@1234`
+   **Local evaluation only:** `admin@nexatech.com` / `Admin@1234`. Enter these credentials manually; the sign-in page does not embed or autofill the password. Change the seeded password from **Settings & Content → Change sign-in password** while access is restricted, before exposing the application to a network.
 
-   Use **One-Click Fill Admin Demo** on the sign-in page to populate the fields. Change the demo password immediately from **Settings & Content → Change sign-in password** before exposing the application to a network.
+## Visual preview
+
+For a quick, read-only look at the storefront and sample admin dashboard, run `node preview/server.js` from the project root. The preview binds port 4173 and uses sample browser-side data; it is not the PHP/MySQL application and does not process orders or authenticate users. See `preview/README.md`.
 
 ## Included workflows
 
@@ -56,9 +61,9 @@ Core store identity, contact/location, accent, currency, VAT, low-stock threshol
 
 ## Validation notes
 
-- All 32 PHP files passed `-l` using the PHP WebAssembly CLI (PHP 8.5.13); the source also parsed with a PHP 8.0-compatible parser.
-- All three JavaScript files passed `node --check`.
-- The SQL file parsed as 42 MySQL statements, and the 31 seeded Unsplash image URLs returned HTTP 200 with `image/jpeg` during HEAD checks.
-- A MySQL server was not available in the build sandbox, so `database.sql` was not imported and DB-backed browser workflows still need integration testing in the target environment.
+- The earlier baseline passed PHP WebAssembly lint (PHP 8.5.13) and a PHP 8.0-compatible parser for all 32 PHP files. The current sandbox has no PHP CLI, so the latest PHP edits could not be linted here.
+- All five application and preview JavaScript files passed `node --check` after the latest edits.
+- The earlier SQL baseline parsed as 42 MySQL statements, and 31 seeded Unsplash image URLs returned HTTP 200 with `image/jpeg`. The current SQL was made importable into a host-selected database; source checks confirm it contains no executable `CREATE DATABASE` or `USE` statement and includes the contact-throttle index. A MySQL server and SQL parser were not available for re-import/re-parse in this sandbox.
+- A MySQL server was not available, so `database.sql` was not imported and DB-backed browser workflows still need integration testing in the target environment.
 
-For a production launch, use HTTPS, least-privilege database credentials, scheduled backups, monitored error logging, and a deployment-specific security review. The demo account and demo products are intentionally included for local evaluation and should be changed or removed for live operations.
+For a production launch, use HTTPS, least-privilege database credentials, scheduled backups, monitored error logging, and a deployment-specific security review. Treat the seeded administrator credentials and demo customer/order/product data as public. Change or replace them while the site is access-restricted before public launch. The contact form includes a hidden honeypot and a limit of five accepted submissions per source IP in a 15-minute window; shared users behind the same public IP share that limit. This is lightweight spam friction, not a substitute for a dedicated abuse-control service.
