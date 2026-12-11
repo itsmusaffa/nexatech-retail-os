@@ -1,0 +1,19 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__ . '/../includes/bootstrap.php';
+require_admin();
+$admin_page_title = 'Security activity';
+$filter = trim((string)($_GET['action'] ?? ''));
+$allowedActions = ['admin_login','admin_login_failed','admin_logout','price_change','stock_adjustment','deletion','purchase_received','sale_created','warranty_status_changed','settings_updated'];
+$sql = 'SELECT al.*,a.full_name AS admin_name,a.email AS admin_email FROM audit_logs al LEFT JOIN admins a ON a.id=al.admin_id';
+$params=[];
+if ($filter !== '' && in_array($filter,$allowedActions,true)) { $sql.=' WHERE al.action=?'; $params[]=$filter; }
+$sql.=' ORDER BY al.created_at DESC,al.id DESC LIMIT 250';
+$stmt=db()->prepare($sql);$stmt->execute($params);$logs=$stmt->fetchAll();
+$attempts=db_all('SELECT email_hash,ip_address,success,attempted_at FROM login_attempts ORDER BY attempted_at DESC,id DESC LIMIT 100');
+require __DIR__ . '/../includes/admin_header.php';
+?>
+<div class="admin-page-heading"><div><span class="eyebrow">Audit &amp; security trail</span><h1>Every important action, recorded.</h1><p>Administrator access, pricing, inventory changes, and deletions with source IP and timestamp.</p></div><span class="security-shield">◇</span></div>
+<section class="panel audit-panel"><div class="panel-heading"><div><span class="eyebrow">Immutable activity log</span><h2><?= count($logs) ?> recent events</h2></div><form method="get" class="table-search"><select name="action"><option value="">All activity</option><?php foreach ($allowedActions as $action): ?><option value="<?= e($action) ?>"<?= $filter===$action?' selected':'' ?>><?= e(str_replace('_',' ',ucfirst($action))) ?></option><?php endforeach; ?></select><button type="submit" aria-label="Filter audit log">Filter</button></form></div><div class="responsive-table"><table><thead><tr><th>Timestamp</th><th>Administrator</th><th>Action</th><th>Entity</th><th>Details</th><th>IP address</th></tr></thead><tbody><?php foreach ($logs as $log): ?><tr><td><?= e(date('d M Y · H:i:s',strtotime((string)$log['created_at']))) ?></td><td><strong><?= e($log['admin_name'] ?? 'Unauthenticated') ?></strong><small><?= e($log['admin_email'] ?? '') ?></small></td><td><span class="status-chip <?= str_contains((string)$log['action'],'failed')?'status-danger':(in_array($log['action'],['price_change','stock_adjustment','deletion'],true)?'status-warning':'status-muted') ?>"><?= e(str_replace('_',' ',ucfirst((string)$log['action']))) ?></span></td><td><?= e($log['entity_type'] ?? '—') ?><?= $log['entity_id'] ? ' · #' . (int)$log['entity_id'] : '' ?></td><td><?= e($log['description'] ?? '') ?></td><td><code><?= e($log['ip_address']) ?></code><small><?= e($log['user_agent'] ?? '') ?></small></td></tr><?php endforeach; ?></tbody></table></div><?php if ($logs===[]): ?><div class="panel-empty">No audit events match this filter.</div><?php endif; ?></section>
+<section class="panel login-attempts-panel"><div class="panel-heading"><div><span class="eyebrow">Sign-in control</span><h2>Recent login attempts</h2></div><span class="panel-period">Failed access is rate-limited to 5 attempts per 15 minutes per IP.</span></div><div class="responsive-table"><table><thead><tr><th>Time</th><th>IP address</th><th>Account fingerprint</th><th>Result</th></tr></thead><tbody><?php foreach ($attempts as $attempt): ?><tr><td><?= e(date('d M Y · H:i:s',strtotime((string)$attempt['attempted_at']))) ?></td><td><code><?= e($attempt['ip_address']) ?></code></td><td><code><?= e(substr((string)$attempt['email_hash'],0,20)) ?>…</code></td><td><span class="status-chip <?= (int)$attempt['success']?'status-success':'status-danger' ?>"><?= (int)$attempt['success']?'Success':'Failed' ?></span></td></tr><?php endforeach; ?></tbody></table></div></section>
+<?php require __DIR__ . '/../includes/admin_footer.php'; ?>
