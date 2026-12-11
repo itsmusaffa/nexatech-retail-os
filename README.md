@@ -10,7 +10,7 @@
 
 **A unified, zero-dependency retail automation suite and editorial storefront engineered for technology and mobile retailers in Bangladesh (BDT).**
 
-[Features](#-core-modules--workflows) • [Architecture](#-system-architecture) • [Screenshots](#-interface-preview) • [Quick Start](#-quick-installation) • [Security](#-security-architecture)
+[Features](#-core-modules--workflows) • [Architecture](#-system-architecture) • [Quick Start](#-quick-installation) • [Security](#-security-architecture)
 
 </div>
 
@@ -46,16 +46,6 @@ graph TD
         E --> G[Sandboxed Uploads & Audit Logs]
     end
 ```
-
----
-
-## Interface Preview
-
-| Editorial Storefront (Light/Dark) | Smart Branch POS Terminal |
-| :---: | :---: |
-| ![Storefront Preview](assets/screenshots/storefront.png) | ![POS Terminal](assets/screenshots/pos.png) |
-| **Owner Financial & Net Profit Dashboard** | **A4 & 80mm Thermal Invoice Engine** |
-| ![Admin Dashboard](assets/screenshots/dashboard.png) | ![Invoice Preview](assets/screenshots/invoice.png) |
 
 ---
 
