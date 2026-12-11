@@ -1,0 +1,8 @@
+.DS_Store
+Thumbs.db
+*.log
+*.bak
+.env
+assets/uploads/*
+!assets/uploads/.htaccess
+!assets/uploads/.gitkeep
